@@ -42,6 +42,10 @@ class Contract:
     # only means the setting does nothing, so it is a warning.
     role_column_lists: tuple[str, ...] = ()
     role_column_keys: tuple[str, ...] = ()
+    # Settings this plot_type gives the shape that draws it, when the shape's own
+    # defaults do not fit (PCA scores on a group scatter: x_col PC1, no fit line).
+    # `figrism ingest bundle` writes them; the bundle's plot_params override them.
+    ingest_defaults: tuple[tuple[str, object], ...] = ()
 
 
 @dataclass
@@ -98,7 +102,7 @@ CORE_CONTRACTS = [
     Contract("core.violin", ("violin",), role_columns=(("x_col", "group"), ("y_col", "value")),
              doc="docs/contracts/table_bundle_contract.md",
              title="Distribution per category: one row per observation (category, value)"),
-    Contract("core.histogram", ("histogram",), role_columns=(("x_col", "value"),), role_optional=("group_col",),
+    Contract("core.histogram", ("histogram",), role_columns=(("x_col", "value"),), role_optional=("group_col", "observed_col"),
              doc="docs/contracts/table_bundle_contract.md",
              title="Distribution of a value: one row per observation, optional group"),
     Contract("core.dose_response", ("dose_response",), role_columns=(("x_col", "dose"), ("y_col", "response")),
@@ -172,6 +176,15 @@ CORE_CONTRACTS = [
              role_optional=("size_col", "color_col", "row_group_col"),
              doc="docs/contracts/table_bundle_contract.md",
              title="Sparse rows x columns grid: one row per cell (row, column), optional size and colour columns"),
+    Contract("core.grouped_hbar", ("grouped_hbar",),
+             role_columns=(("category_col", "category"),), role_column_lists=("series",),
+             doc="docs/contracts/table_bundle_contract.md",
+             title="Horizontal bars: one row per category, one numeric column per series"),
+    Contract("core.pca_scores", ("pca_scores",), role_columns=(("x_col", "PC1"), ("y_col", "PC2")),
+             role_optional=("group_col", "label_col"),
+             ingest_defaults=(("x_col", "PC1"), ("y_col", "PC2"), ("fit", False), ("annotate_r", False)),
+             doc="docs/contracts/table_bundle_contract.md",
+             title="PCA scores computed by the analysis: one row per sample (PC1, PC2, ...), optional group"),
     Contract("core.table", ("table",),
              role_column_lists=("columns",),
              role_column_keys=("column_labels", "column_align", "column_format", "column_width"),
@@ -207,6 +220,8 @@ CORE_INGEST = {
     "correlation_matrix": "figrism.renderers:render_correlation_matrix",
     "dot_matrix": "figrism.renderers:render_dot_matrix",
     "table": "figrism.renderers:render_table",
+    "grouped_hbar": "figrism.renderers:render_grouped_hbar",
+    "pca_scores": "figrism.renderers:render_group_scatter",
 }
 
 

@@ -6,8 +6,16 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Bundle contracts for `grouped_hbar` and `pca_scores`: `figrism ingest bundle` draws them (PCA scores as a group
+  scatter of PC1 against PC2).
+- `histogram`: `observed_col` draws the observed value of a permutation test as a line over its null, with a label.
+- `segment_array` (omics pack): `basis_col` hatches and dashes segments whose length is an estimate or a bound.
+
 ### Fixed
 
+- A gallery picture of a plot type drawn by a renderer of another name was given no family.
 - The README's quick start puts the data bundle under `raw_data/`, where `figrism ingest bundle` needs it. It
   showed a path outside the project repository, which the command refuses.
 

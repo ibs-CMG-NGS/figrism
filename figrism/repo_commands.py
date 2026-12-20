@@ -432,7 +432,7 @@ def plan_ingest_bundle(root: Path, bundle: Path, project: str, name: str | None 
     import yaml
 
     from .bundle_figure import drawable, resolve
-    from .contracts import all_contracts, check_bundle, ingest_map
+    from .contracts import all_contracts, check_bundle, contract_for, ingest_map
     from .projects import find_project
     # Normalise without following links: raw_data/ is often a link to other storage,
     # and the block must name the bundle by its path inside the repository.
@@ -469,7 +469,9 @@ def plan_ingest_bundle(root: Path, bundle: Path, project: str, name: str | None 
                  if v is not None}
     from .config import ProjectConfig
     style = ProjectConfig(p.config).settings                  # the config merged with its presets
-    block = plot_block(name, report.renderer, rel, getattr(fn, "SCHEMA", None), meta.get("plot_params") or {},
+    contract = contract_for(report.plot_type)
+    plot_params = {**dict(contract.ingest_defaults if contract else ()), **(meta.get("plot_params") or {})}
+    block = plot_block(name, report.renderer, rel, getattr(fn, "SCHEMA", None), plot_params,
                        extra, report.plot_type, today or _dt.date.today().isoformat(), style=style)
     new_text = _insert_plot_block(cfg_text, name, block)
     got = ((yaml.safe_load(new_text) or {}).get("plots") or {}).get(name) or {}

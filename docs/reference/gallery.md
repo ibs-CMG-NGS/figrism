@@ -680,6 +680,46 @@ figrism ingest bundle raw_data/<project>/ma_plot --project <project>
 figrism build <project> --preflight
 ```
 
+#### pca_scores
+
+PCA scores computed by the analysis: one row per sample (PC1, PC2, ...), optional group
+
+![pca_scores](gallery/examples/pca_scores.png)
+
+`inputs/data.csv`, first 5 of 12 rows (5 columns):
+
+```text
+sample,group,PC1,PC2,PC3
+c1,control,-10.33,1.53,-2.41
+c2,control,-13.84,0.64,-0.42
+c3,control,-15.9,-1.65,0.09
+c4,control,-14.23,-4.31,1.36
+c5,control,-10.65,1.17,-1.98
+```
+
+Inputs: `data.csv`. `metadata/metadata.yaml`:
+
+```yaml
+# Gallery example (examples/make_gallery.py): synthetic data, not measurements.
+# inputs/data.csv: one row per sample -- PC1, PC2, ... computed by the analysis, plus its group.
+plot_type: pca_scores
+plot_params:
+  group_col: group
+  group_colors: {control: "#0072B2", treated: "#E69F00"}
+  labels_xlabel: "PC1"
+  labels_ylabel: "PC2"
+  legend: true
+```
+
+Use it (in your project repository; `<figrism>` is where Figrism is cloned):
+
+```bash
+cp -r <figrism>/examples/gallery/pca_scores raw_data/<project>/
+figrism bundle check raw_data/<project>/pca_scores
+figrism ingest bundle raw_data/<project>/pca_scores --project <project>
+figrism build <project> --preflight
+```
+
 #### threshold_scatter
 
 Effect vs significance points: one row per item, columns named in plot_params
@@ -824,6 +864,47 @@ Use it (in your project repository; `<figrism>` is where Figrism is cloned):
 cp -r <figrism>/examples/gallery/grouped_bar raw_data/<project>/
 figrism bundle check raw_data/<project>/grouped_bar
 figrism ingest bundle raw_data/<project>/grouped_bar --project <project>
+figrism build <project> --preflight
+```
+
+#### grouped_hbar
+
+Horizontal bars: one row per category, one numeric column per series
+
+![grouped_hbar](gallery/examples/grouped_hbar.png)
+
+`inputs/data.csv`, first 5 of 5 rows (3 columns):
+
+```text
+pathway,up,down
+DNA repair,40,18
+Cell cycle,42,29
+Lipid metabolism,55,58
+Synaptic signalling,30,54
+Apoptosis,18,50
+```
+
+Inputs: `data.csv`. `metadata/metadata.yaml`:
+
+```yaml
+# Gallery example (examples/make_gallery.py): synthetic data, not measurements.
+# inputs/data.csv: one row per category -- pathway, then one numeric column per series (up, down).
+plot_type: grouped_hbar
+plot_params:
+  category_col: pathway
+  series: [up, down]
+  series_labels: {up: "Up", down: "Down"}
+  xlabel: "Genes"
+  xlim: [0, 100]
+  legend_loc: "upper right"
+```
+
+Use it (in your project repository; `<figrism>` is where Figrism is cloned):
+
+```bash
+cp -r <figrism>/examples/gallery/grouped_hbar raw_data/<project>/
+figrism bundle check raw_data/<project>/grouped_hbar
+figrism ingest bundle raw_data/<project>/grouped_hbar --project <project>
 figrism build <project> --preflight
 ```
 

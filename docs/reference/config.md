@@ -33,7 +33,7 @@ The keys a `plots.<panel>` block of a project config can hold, per renderer, fro
 | [`grouped_bar`](#grouped_bar) | core | 54 |
 | [`grouped_hbar`](#grouped_hbar) | core | 21 |
 | [`heatmap`](#heatmap) | core | 23 |
-| [`histogram`](#histogram) | core | 34 |
+| [`histogram`](#histogram) | core | 42 |
 | [`image_panel`](#image_panel) | core | 27 |
 | [`interval_track`](#interval_track) | figrism_omics.renderers | 34 |
 | [`jaccard_heatmap`](#jaccard_heatmap) | core | 25 |
@@ -52,7 +52,7 @@ The keys a `plots.<panel>` block of a project config can hold, per renderer, fro
 | [`raincloud`](#raincloud) | core | 55 |
 | [`roc_curve`](#roc_curve) | core | 38 |
 | [`sample_metric_bars`](#sample_metric_bars) | core | 22 |
-| [`segment_array`](#segment_array) | figrism_omics.renderers | 68 |
+| [`segment_array`](#segment_array) | figrism_omics.renderers | 71 |
 | [`signed_heatmap`](#signed_heatmap) | core | 34 |
 | [`single_tf_expression_scatter_bar`](#single_tf_expression_scatter_bar) | figrism_omics.renderers | 36 |
 | [`species_response_scatter`](#species_response_scatter) | figrism_omics.renderers | 30 |
@@ -1257,6 +1257,14 @@ The keys a `plots.<panel>` block of a project config can hold, per renderer, fro
 | `style` | one of `step`, `bar` | `step` |  | Outlines (step) or filled bars (bar); outlines read better with several groups |
 | `line_width` | number | `1.0` | pt | Outline width |
 | `fill_alpha` | number | `0.35` | [0-1] opacity | Fill opacity of bars (style bar) |
+| `observed_col` | text | auto |  | Column that marks the observed rows (none: every row is binned) |
+| `observed_value` | text | `observed` |  | Value of observed_col that marks an observed row |
+| `observed_label` | text | auto |  | Text at the line, with the row's columns in braces, e.g. 'observed, P = {perm_p:.3f}' (none: no text) |
+| `observed_color` | colour | auto | hex color | Line and text colour (default: the group's colour) |
+| `observed_width` | number | `1.2` | pt | Observed line width |
+| `observed_style` | text | `--` |  | Observed line style (matplotlib) |
+| `observed_label_size` | number | `6.0` | pt | Size of the observed label |
+| `observed_label_y` | number | `0.97` | fraction of the axes height | Height of the first label; further groups step down |
 
 ## image_panel
 
@@ -1991,6 +1999,9 @@ The keys a `plots.<panel>` block of a project config can hold, per renderer, fro
 | `sublabel_col` | text | auto |  | Column with the text below a segment, e.g. source coordinates |
 | `strand_col` | text | `strand` |  | Column with + / - (an arrow pointing right / left); other values: a box |
 | `group_col` | text | auto |  | Column grouping consecutive segments under one bracket and label |
+| `basis_col` | text | auto |  | Column saying how each length is known (e.g. measured, estimate, upper_bound); sets hatch and outline |
+| `basis_hatches` | mapping | `{'estimate': '///', 'upper_bound': 'xxx'}` |  | Hatch per basis value; a value without one (measured, NA) is plain |
+| `basis_linestyles` | mapping | `{'estimate': '--', 'upper_bound': ':'}` |  | Outline line style per basis value; a value without one is solid |
 | `inner_label_col` | text | auto |  | Column with the name written inside a segment (under it if it does not fit) |
 | `span_col` | text | auto |  | Column grouping consecutive segments under one direction arrow |
 | `span_label_col` | text | auto |  | Column with the text over a span arrow, e.g. source coordinates |

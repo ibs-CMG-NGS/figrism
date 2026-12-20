@@ -1,0 +1,10 @@
+# Gallery example (examples/make_gallery.py): synthetic data, not measurements.
+# inputs/data.csv: one row per category -- pathway, then one numeric column per series (up, down).
+plot_type: grouped_hbar
+plot_params:
+  category_col: pathway
+  series: [up, down]
+  series_labels: {up: "Up", down: "Down"}
+  xlabel: "Genes"
+  xlim: [0, 100]
+  legend_loc: "upper right"

@@ -137,7 +137,7 @@ def draw_bundle(bundle: Path, width_mm: float = 85.0, height_mm: float = 62.0, r
     Used by the example gallery (docs/reference/gallery.md) and its test."""
     import matplotlib.pyplot as plt
     import yaml
-    from .contracts import ingest_map
+    from .contracts import contract_for, ingest_map
     bundle = Path(bundle)
     meta = yaml.safe_load((bundle / "metadata" / "metadata.yaml").read_text(encoding="utf-8")) or {}
     target = ingest_map().get(meta.get("plot_type"))
@@ -145,6 +145,7 @@ def draw_bundle(bundle: Path, width_mm: float = 85.0, height_mm: float = 62.0, r
         raise ValueError(f"{bundle}: no renderer for plot_type {meta.get('plot_type')!r}")
     root = Path(root) if root is not None else bundle.parent
     block = {"renderer": target, "bundle": bundle.resolve().relative_to(root.resolve()).as_posix(),
+             **dict(getattr(contract_for(meta.get("plot_type")), "ingest_defaults", ())),
              **(meta.get("plot_params") or {})}
     fig = plt.figure(figsize=(width_mm / 25.4, height_mm / 25.4))
     draw_plots(fig, {bundle.name: block}, root, layout={"columns": 1, "tags": {"show": False}})
