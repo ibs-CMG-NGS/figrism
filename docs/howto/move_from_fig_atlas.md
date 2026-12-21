@@ -24,7 +24,7 @@ the `pip install` line again with `--force-reinstall --no-deps`.
 In your repository's `requirements.txt`, the name and the address both change:
 
 ```text
-figrism==0.5.3
+figrism==0.5.4
 ```
 
 A pin to a release up to `v0.4.1` keeps the name `fig-atlas`. GitHub forwards the old repository

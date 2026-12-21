@@ -23,7 +23,7 @@ figrism --version
 저장소의 `requirements.txt`에서 이름과 주소가 모두 바뀝니다.
 
 ```text
-figrism==0.5.3
+figrism==0.5.4
 ```
 
 `v0.4.1`까지의 릴리스를 고정한 줄은 `fig-atlas`라는 이름을 그대로 씁니다. GitHub가 옛 저장소 주소를 이어 주므로
