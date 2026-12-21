@@ -1,0 +1,9 @@
+# Gallery example (examples/make_gallery.py): synthetic data, not measurements.
+# inputs/data.csv: one row per sample -- PC1, PC2, ... computed by the analysis, plus its group.
+plot_type: pca_scores
+plot_params:
+  group_col: group
+  group_colors: {control: "#0072B2", treated: "#E69F00"}
+  labels_xlabel: "PC1"
+  labels_ylabel: "PC2"
+  legend: true

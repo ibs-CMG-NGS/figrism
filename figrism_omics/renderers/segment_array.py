@@ -38,6 +38,12 @@ SCHEMA = Schema("segment_array", params=[
     Param("sublabel_col", str, None, role="Column with the text below a segment, e.g. source coordinates"),
     Param("strand_col", str, "strand", role="Column with + / - (an arrow pointing right / left); other values: a box"),
     Param("group_col", str, None, role="Column grouping consecutive segments under one bracket and label"),
+    Param("basis_col", str, None,
+          role="Column saying how each length is known (e.g. measured, estimate, upper_bound); sets hatch and outline"),
+    Param("basis_hatches", dict, {"estimate": "///", "upper_bound": "xxx"}, open_keys=True,
+          role="Hatch per basis value; a value without one (measured, NA) is plain"),
+    Param("basis_linestyles", dict, {"estimate": "--", "upper_bound": ":"}, open_keys=True,
+          role="Outline line style per basis value; a value without one is solid"),
     Param("inner_label_col", str, None, role="Column with the name written inside a segment (under it if it does not fit)"),
     Param("span_col", str, None, role="Column grouping consecutive segments under one direction arrow"),
     Param("span_label_col", str, None, role="Column with the text over a span arrow, e.g. source coordinates"),
@@ -170,6 +176,7 @@ def render_segment_array(ax, df, params):
     y, h = float(params.get("bar_y", 0.45)), float(params.get("bar_height", 0.28))
     data["y"] = y
     colors = params.get("kind_colors", {})
+    basis_col = params.get("basis_col")
     edge, ew = params.get("edge_color", "#1f2937"), float(params.get("edge_width", 0.4))
     head_frac = float(params.get("arrow_head_frac", 0.3))
     head_max = float(params.get("arrow_head_max_frac", 0.025))
@@ -190,7 +197,11 @@ def render_segment_array(ax, df, params):
             pts = [(b, lo_y), (a + head, lo_y), (a, y), (a + head, hi_y), (b, hi_y)]
         else:
             pts = [(a, lo_y), (b, lo_y), (b, hi_y), (a, hi_y)]
-        ax.add_patch(Polygon(pts, closed=True, facecolor=fill, edgecolor=edge if ew else "none", linewidth=ew))
+        basis = str(row[basis_col]) if basis_col and basis_col in data else None
+        hatch = params.get("basis_hatches", {"estimate": "///", "upper_bound": "xxx"}).get(basis)
+        line = params.get("basis_linestyles", {"estimate": "--", "upper_bound": ":"}).get(basis, "-")
+        ax.add_patch(Polygon(pts, closed=True, facecolor=fill, edgecolor=edge if ew or hatch else "none",
+                             linewidth=ew, linestyle=line, hatch=hatch))
 
     sep_w = float(params.get("separator_width", 0.6))
     if sep_w:

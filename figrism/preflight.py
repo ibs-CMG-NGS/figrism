@@ -1268,6 +1268,29 @@ def _no_box() -> list[float]:
     return [0.0, 0.0, 0.0, 0.0]
 
 
+def _font_key(name: str) -> str:
+    """A font name compared loosely: no spaces, dashes or case."""
+    return "".join(ch for ch in str(name).lower() if ch.isalnum())
+
+
+def declared_fonts(settings) -> list[str]:
+    """Every ``code_font`` a config sets anywhere (the fonts its figures declare)."""
+    found: list[str] = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "code_font" and isinstance(value, str) and value:
+                    found.append(value)
+                else:
+                    walk(value)
+        elif isinstance(node, (list, tuple)):
+            for item in node:
+                walk(item)
+    walk(settings)
+    return sorted(set(found))
+
+
 def check_pdf(path, params: dict | None = None) -> list[Finding]:
     """Font checks on a saved PDF: Type 3 fonts, fonts not embedded, and fonts
     outside ``allowed_fonts``. Each page / Form XObject resource dict is
@@ -1276,6 +1299,9 @@ def check_pdf(path, params: dict | None = None) -> list[Finding]:
 
     p = {**DEFAULTS, **(params or {})}
     allowed = {f.lower() for f in p.get("allowed_fonts") or []}
+    # Fonts a figure declares (a flow_diagram's code_font) are allowed without an exception per font;
+    # the PDF names them without spaces ("DejaVuSansMono-Bold" for "DejaVu Sans Mono").
+    declared = {_font_key(f) for f in p.get("declared_fonts") or []}
     seen: set = set()
     fonts: dict[str, tuple[str, bool]] = {}   # font name -> (subtype, embedded)
 
@@ -1315,7 +1341,8 @@ def check_pdf(path, params: dict | None = None) -> list[Finding]:
             out.append(Finding("pdf_font_not_embedded", "error",
                                f"font {name} ({sub.lstrip('/')}) is not embedded", _no_box(),
                                hint="don't use pdf.use14corefonts; let matplotlib embed the font"))
-        if allowed and name.lower() not in allowed and name.split("-")[0].lower() not in allowed:
+        if allowed and name.lower() not in allowed and name.split("-")[0].lower() not in allowed \
+                and _font_key(name.split("-")[0]) not in declared:
             out.append(Finding("pdf_font_not_allowed", "warn", f"font {name} is not in allowed_fonts", _no_box(),
                                hint="use one of: " + ", ".join(sorted(allowed))))
     return out

@@ -294,6 +294,22 @@ plot_params:
     - "Welch's t test against vehicle, each dose separately."
 ```
 
+## `plot_type: grouped_hbar` — horizontal bars
+
+One row per category and one numeric column per series. `plot_params.category_col` names the category column and
+`plot_params.series` lists the value columns (at least one).
+
+## `plot_type: pca_scores` — PCA scores
+
+One row per sample with `PC1`, `PC2`, ... computed by the analysis; the renderer does not run a PCA (the `pca`
+plot type does, from a feature matrix). Drawn as a group scatter with `x_col: PC1`, `y_col: PC2` and no fit line;
+`group_col` colours the points.
+
+## `plot_type: histogram` — an observed value against its null
+
+With `observed_col` in `plot_params`, rows whose value there is `observed` are drawn as a vertical line instead of
+being binned; `observed_label` writes text at the line from that row's columns.
+
 ## Checks
 
 `figrism bundle check <bundle>` reports as errors:

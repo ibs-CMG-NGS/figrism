@@ -6,8 +6,23 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Bundle contracts for `grouped_hbar` and `pca_scores`: `figrism ingest bundle` draws them (PCA scores as a group
+  scatter of PC1 against PC2).
+- `histogram`: `observed_col` draws the observed value of a permutation test as a line over its null, with a label.
+- `flow_diagram`: command lines in a box body (`$ ...` or wrapped in backticks) are set in `code_font` (default
+  DejaVu Sans Mono; none for the body font) with `code_color`. A `code_font` a config declares is accepted by the
+  PDF font check without an `allowed_fonts` exception. Only whole lines are command lines, not a span inside one.
+- `segment_array` (omics pack): `basis_col` hatches and dashes segments whose length is an estimate or a bound.
+
 ### Fixed
 
+- The compendium cover's table of contents no longer stretches for a storyline of one to three figures (its
+  minimum height was 0.35 of the page).
+- `figrism preflight` no longer fails on Windows when an analysis script saves through `PdfPages` (the
+  recorder took the object for a file path); such a save is passed through unchanged.
+- A gallery picture of a plot type drawn by a renderer of another name was given no family.
 - The README's quick start puts the data bundle under `raw_data/`, where `figrism ingest bundle` needs it. It
   showed a path outside the project repository, which the command refuses.
 

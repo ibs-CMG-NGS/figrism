@@ -91,8 +91,9 @@ def family_of_plot(name: str) -> str:
         return family
     target = contracts.ingest_map().get(name)
     if target:
-        module, _, _ = target.partition(":")
-        return family_of(importlib.import_module(module))
+        # The module that defines the function: the target may name a package that re-exports it.
+        module, _, attr = target.partition(":")
+        return family_of(inspect.getmodule(getattr(importlib.import_module(module), attr)))
     base = name
     while "_" in base:                      # paired_dumbbell_4x1 -> paired_dumbbell
         base = base.rsplit("_", 1)[0]

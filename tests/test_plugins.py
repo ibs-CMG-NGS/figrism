@@ -206,7 +206,7 @@ def test_a_table_bundle_names_its_columns_in_a_list(tmp_path):
 
 
 def test_role_defaults_match_the_renderer_schema():
-    """A contract's default column name is the renderer's own default."""
+    """A contract's default column name is the renderer's own default, or the one it sets at ingest."""
     from figrism.bundle_figure import resolve
     ingest = C.ingest_map()
     for c in C.CORE_CONTRACTS:
@@ -214,5 +214,5 @@ def test_role_defaults_match_the_renderer_schema():
             continue
         schema = resolve(ingest[c.plot_types[0]]).SCHEMA.all()
         for param, default in c.role_columns:
-            assert schema[param].default == default, (c.name, param)
+            assert dict(c.ingest_defaults).get(param, schema[param].default) == default, (c.name, param)
         assert all(p in schema for p in c.role_optional), c.name

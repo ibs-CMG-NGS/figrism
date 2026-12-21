@@ -633,6 +633,25 @@ plot_params:
   margin_bottom: 0.2            # fraction of the figure; room for the sample names below
   margin_right: 0.8             # fraction of the figure; room for the colour bar and its title
 """,
+    "grouped_hbar": HEAD + """# inputs/data.csv: one row per category -- pathway, then one numeric column per series (up, down).
+plot_type: grouped_hbar
+plot_params:
+  category_col: pathway
+  series: [up, down]
+  series_labels: {up: "Up", down: "Down"}
+  xlabel: "Genes"
+  xlim: [0, 100]
+  legend_loc: "upper right"
+""",
+    "pca_scores": HEAD + """# inputs/data.csv: one row per sample -- PC1, PC2, ... computed by the analysis, plus its group.
+plot_type: pca_scores
+plot_params:
+  group_col: group
+  group_colors: {control: "#0072B2", treated: "#E69F00"}
+  labels_xlabel: "PC1"
+  labels_ylabel: "PC2"
+  legend: true
+""",
     "group_scatter": HEAD + """# inputs/data.csv: one row per library -- frip_pct (x), signal_log2 (y), batch (group), library (label);
 # r and p_value hold the correlation the panel prints (computed by the analysis, drawn by the renderer).
 plot_type: group_scatter
@@ -1018,6 +1037,22 @@ plot_params:
 }
 
 
+def grouped_hbar(rng):
+    pathways = ["DNA repair", "Cell cycle", "Lipid metabolism", "Synaptic signalling", "Apoptosis"]
+    return pd.DataFrame({"pathway": pathways, "up": rng.integers(8, 60, len(pathways)),
+                         "down": rng.integers(8, 60, len(pathways))})
+
+
+def pca_scores(rng):
+    rows = []
+    for group, cx, cy in (("control", -12.0, -3.0), ("treated", 11.0, 4.0)):
+        for i in range(1, 7):
+            rows.append({"sample": f"{group[0]}{i}", "group": group,
+                         "PC1": round(float(cx + rng.normal(0, 4)), 2), "PC2": round(float(cy + rng.normal(0, 3)), 2),
+                         "PC3": round(float(rng.normal(0, 3)), 2)})
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     rng = np.random.default_rng(SEED)
     makers = {"line_band": line_band, "threshold_scatter": threshold_scatter, "venn": venn, "violin": violin,
@@ -1037,7 +1072,8 @@ def main() -> None:
               "bland_altman": bland_altman, "correlation_matrix": correlation_matrix,
               # table rendering (plans/PLAN_TABLE_RENDERING.md), last so the earlier
               # bundles draw the same numbers as before
-              "table": table, "dot_matrix": dot_matrix, "go_dot": go_dot, "upset": upset}
+              "table": table, "dot_matrix": dot_matrix, "go_dot": go_dot, "upset": upset,
+              "grouped_hbar": grouped_hbar, "pca_scores": pca_scores}
     for name, make in makers.items():
         _write(name, make(rng), META[name])
     # The images get their own random stream, so adding a table example never changes their pixels.

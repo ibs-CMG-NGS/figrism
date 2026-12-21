@@ -294,6 +294,21 @@ plot_params:
     - "Welch's t test against vehicle, each dose separately."
 ```
 
+## `plot_type: grouped_hbar` — 가로 막대
+
+범주마다 한 행, 계열마다 숫자 열 하나입니다. `plot_params.category_col`이 범주 열을, `plot_params.series`가
+값 열 목록(하나 이상)을 지정합니다.
+
+## `plot_type: pca_scores` — PCA 점수
+
+샘플마다 한 행이며 `PC1`, `PC2`, ... 는 분석에서 계산해 옵니다. 렌더러는 PCA를 실행하지 않습니다(`pca` plot type은
+특징 행렬에서 실행합니다). `x_col: PC1`, `y_col: PC2`, 맞춤선 없는 그룹 산점도로 그리며 `group_col`이 점 색을 정합니다.
+
+## `plot_type: histogram` — 영가설 분포와 관측값
+
+`plot_params`에 `observed_col`을 주면, 그 열의 값이 `observed`인 행은 구간에 넣지 않고 세로선으로 그립니다.
+`observed_label`은 그 행의 열 값으로 선 옆에 글자를 씁니다.
+
 ## 검사
 
 `figrism bundle check <번들>`이 오류로 보고하는 것:

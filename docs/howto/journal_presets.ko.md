@@ -51,6 +51,8 @@ figures:
 | 태그 대소문자·크기 | `preflight.panel_tag_case`, `panel_tag_size_pt` |
 | PDF에 허용되지 않은 글꼴, 설치되지 않은 글꼴 | `preflight.allowed_fonts` |
 
+그림이 `code_font`로 선언한 글꼴(`flow_diagram`의 명령어 줄에 쓰는 고정폭 글꼴)은 `allowed_fonts`에 따로 적지 않아도 허용됩니다.
+
 고칠 때는 지적된 값을 config에서 바꿉니다. 키마다 단위와 조정 방향이 주석으로 적혀 있고, 값이 어디서 왔는지는 `figrism param explain <project> <키>`로 봅니다.
 
 ## 5. 알아 둘 것
