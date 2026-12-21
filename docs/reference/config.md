@@ -22,7 +22,7 @@ The keys a `plots.<panel>` block of a project config can hold, per renderer, fro
 | [`dose_response`](#dose_response) | core | 38 |
 | [`dot_matrix`](#dot_matrix) | core | 52 |
 | [`effect_dots`](#effect_dots) | core | 38 |
-| [`flow_diagram`](#flow_diagram) | core | 44 |
+| [`flow_diagram`](#flow_diagram) | core | 46 |
 | [`funnel`](#funnel) | core | 16 |
 | [`gene_model_track`](#gene_model_track) | figrism_omics.renderers | 25 |
 | [`go_bar`](#go_bar) | figrism_omics.renderers | 25 |
@@ -859,6 +859,8 @@ The keys a `plots.<panel>` block of a project config can hold, per renderer, fro
 | `title_weight` | text | `bold` |  | Node title weight |
 | `text_color` | colour | `#111827` | hex color | Title colour |
 | `body_color` | colour | `#374151` | hex color | Body colour |
+| `code_font` | text | `DejaVu Sans Mono` |  | Font of command lines in a body: a line starting with '$', or wrapped in backticks (none: the body font) — the font is declared to preflight, so a journal preset's allowed_fonts does not report it |
+| `code_color` | colour | auto | hex color | Colour of command lines (default: the body colour) |
 | `text_align` | text | `center` |  | Text alignment in boxes: center or left |
 | `text_valign` | text | `center` |  | Vertical placement of a box's or text node's text: center or top — top fills a box from its top edge (text_pad below it); groups always label their top-left corner |
 | `text_pad` | number | `1.5` | diagram units | Gap between a box's edge and its text — raise if text touches the outline |

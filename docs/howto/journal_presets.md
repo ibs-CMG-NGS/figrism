@@ -51,6 +51,8 @@ The span stays when the journal changes, so a single-column figure is drawn at N
 | Tag case and size | `preflight.panel_tag_case`, `panel_tag_size_pt` |
 | Fonts the PDF may not use, fonts not installed | `preflight.allowed_fonts` |
 
+A font a figure declares with `code_font` (the monospace font of a `flow_diagram`'s command lines) is accepted without an entry in `allowed_fonts`.
+
 To fix them, change the values pointed out in the config. Each key's comment gives its unit and which way to adjust it, and `figrism param explain <project> <key>` shows where a value came from.
 
 ## 5. Good to know

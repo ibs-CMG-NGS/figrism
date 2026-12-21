@@ -483,7 +483,7 @@ def generate_cover_page(story_data: dict, out_cover_pdf: Path) -> None:
         total_lines = sum(row_lines)
         
         line_unit_h = 0.0125 if n_rows >= 18 else 0.0150
-        t_height = min(0.48, max(0.35, total_lines * line_unit_h))
+        t_height = min(0.48, max(0.08, total_lines * line_unit_h))     # a short table keeps natural row heights
         t_top = 0.655 - shift
         t_height = min(t_height, t_top - 0.135)     # leave room for the notes above the footer
 

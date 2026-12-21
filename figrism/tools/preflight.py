@@ -71,6 +71,14 @@ def run_worker(project: str, out_json: Path) -> int:
     profiles: dict[str, dict] = {}
 
     def fake_savefig(self, fname, *args, **kwargs):
+        if not isinstance(fname, (str, os.PathLike)):
+            # A PdfPages, buffer or other file object is not a figure the project publishes
+            # (a helper such as the compendium cover writes through one): save it as asked.
+            Figure.savefig = real_savefig
+            try:
+                return real_savefig(self, fname, *args, **kwargs)
+            finally:
+                Figure.savefig = fake_savefig
         stem = Path(str(fname)).with_suffix("").name
         if stem in results:
             return
@@ -120,10 +128,10 @@ def check_published_files(project) -> dict[str, list]:
     (outputs/.../figures/figure_*/figure_*.pdf|png). A PNG wider than the
     page preset's content box prints scaled down to that width."""
     from figrism import get_config
-    from figrism.preflight import check_pdf, check_png
+    from figrism.preflight import check_pdf, check_png, declared_fonts
 
     config = get_config(project.config)
-    params = config._raw.get("preflight", {}) or {}
+    params = {**(config._raw.get("preflight", {}) or {}), "declared_fonts": declared_fonts(config._raw)}
     page_w = config.page.content_width_in if config.page is not None else None
     out: dict[str, list] = {}
     for f in sorted(config.figures_root.glob("figure_*/figure_*.*")):

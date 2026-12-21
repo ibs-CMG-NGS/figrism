@@ -8,7 +8,8 @@ Data: one row per node, with columns named by the *_col params:
            unless y_down is false)
     w, h   width and height
     title  bold first line (optional)
-    body   further lines, newline-separated (optional)
+    body   further lines, newline-separated (optional); a line starting with
+           "$" or wrapped in backticks is a command and is set in ``code_font``
     kind   "box" (default), "group" (dashed container drawn underneath, title
            at its top-left), "text" (no frame), and the flowchart shapes
            "decision" (a diamond in the node's box) and "terminal" (a box with
@@ -79,6 +80,10 @@ SCHEMA = Schema("flow_diagram", params=[
     Param("title_weight", str, "bold", role="Node title weight"),
     Param("text_color", "color", "#111827", unit="hex color", role="Title colour"),
     Param("body_color", "color", "#374151", unit="hex color", role="Body colour"),
+    Param("code_font", str, "DejaVu Sans Mono",
+          role="Font of command lines in a body: a line starting with '$', or wrapped in backticks (none: the body font)",
+          tune="the font is declared to preflight, so a journal preset's allowed_fonts does not report it"),
+    Param("code_color", "color", None, unit="hex color", role="Colour of command lines (default: the body colour)"),
     Param("text_align", str, "center", role="Text alignment in boxes: center or left"),
     Param("text_valign", str, "center", role="Vertical placement of a box's or text node's text: center or top",
           tune="top fills a box from its top edge (text_pad below it); groups always label their top-left corner"),
@@ -258,8 +263,15 @@ def render_flow_diagram(ax, df, params):
                                  color=n["color"] or params.get("text_color", "#111827"), zorder=3))
             ty += sign * (t_size * MM_PER_PT * params.get("units_per_mm", 1.0) * spacing + gap)
         if n["body"] and n["kind"] != "group":
-            drawn.append(ax.text(tx, ty, n["body"], ha=ha, va="top", fontsize=b_size, linespacing=spacing,
-                                 color=n["color"] or params.get("body_color", "#374151"), zorder=3))
+            line_h = b_size * MM_PER_PT * params.get("units_per_mm", 1.0) * spacing
+            body_color = n["color"] or params.get("body_color", "#374151")
+            code_font = params.get("code_font", "DejaVu Sans Mono")
+            for is_code, lines in _body_blocks(n["body"], code_font):
+                kw = {"family": code_font, "color": params.get("code_color") or body_color} if is_code \
+                    else {"color": body_color}
+                drawn.append(ax.text(tx, ty, "\n".join(lines), ha=ha, va="top", fontsize=b_size,
+                                     linespacing=spacing, zorder=3, **kw))
+                ty += sign * line_h * len(lines)
         if drawn and n["kind"] != "group" and (valign == "center" or n["kind"] in ("decision", "terminal")):
             to_centre.append((drawn, y + h / 2))
 
@@ -321,6 +333,25 @@ def render_flow_diagram(ax, df, params):
     ax.axis("off")
     _centre_texts(ax, to_centre)
     return df.copy()
+
+
+def _body_blocks(body: str, code_font) -> list[tuple[bool, list[str]]]:
+    """Split a body into runs of plain lines and of command lines ('$ ...' or
+    `...`; the backticks are dropped). Without a code_font it is one plain run."""
+    lines = body.split("\n")
+    if not code_font:
+        return [(False, lines)]
+    blocks: list[tuple[bool, list[str]]] = []
+    for line in lines:
+        s = line.strip()
+        wrapped = len(s) > 2 and s.startswith("`") and s.endswith("`")
+        is_code = s.startswith("$") or wrapped
+        text = s[1:-1] if wrapped else line
+        if blocks and blocks[-1][0] == is_code:
+            blocks[-1][1].append(text)
+        else:
+            blocks.append((is_code, [text]))
+    return blocks
 
 
 def _centre_texts(ax, groups):
