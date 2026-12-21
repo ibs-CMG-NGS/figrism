@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.4] — 2026-12-21
+
 ### Added
 
 - Bundle contracts for `grouped_hbar` and `pca_scores`: `figrism ingest bundle` draws them (PCA scores as a group

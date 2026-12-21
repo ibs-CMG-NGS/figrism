@@ -40,7 +40,7 @@ pip install figrism
 figrism --version
 ```
 
-Pin the release in your project repository's `requirements.txt` (`figrism==0.5.3`) so co-authors
+Pin the release in your project repository's `requirements.txt` (`figrism==0.5.4`) so co-authors
 and reviewers install the same version. The journal presets use Arial: macOS and Windows have it; on Linux
 install it (for example `ttf-mscorefonts-installer`), or preflight reports the substituted font.
 Rebuilds are byte-identical on one platform with one set of fonts, not across platforms.

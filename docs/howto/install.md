@@ -42,12 +42,12 @@ Linux). That is expected: it is the installed package, not a copy to edit. Leave
 and keep it out of git (the `.gitignore` that `figrism init` writes does); to start over, delete it and
 run the commands again. Activate it in every new terminal before you run `figrism`.
 
-For a particular release, name its version: `pip install figrism==0.5.3`. What each release changed is on the
+For a particular release, name its version: `pip install figrism==0.5.4`. What each release changed is on the
 [releases page](https://github.com/ibs-CMG-NGS/figrism/releases). Releases before 0.5.3 are not on PyPI;
 install those, or a version that is not released yet, from GitHub (needs Git):
 
 ```bash
-pip install "git+https://github.com/ibs-CMG-NGS/figrism@v0.5.3"
+pip install "git+https://github.com/ibs-CMG-NGS/figrism@v0.5.4"
 ```
 
 Optional parts are named in brackets: `workflow` (Snakemake), `docs` (to build this documentation
@@ -65,7 +65,7 @@ figrism --help
 ```
 
 `figrism --version` prints the version and the folder the package is imported from, for example
-`figrism 0.5.3 (.../site-packages)`. `figrism renderers` and `figrism layouts` show what it can draw and arrange, even before you make a project repository. Then make a project repository and a first figure:
+`figrism 0.5.4 (.../site-packages)`. `figrism renderers` and `figrism layouts` show what it can draw and arrange, even before you make a project repository. Then make a project repository and a first figure:
 [Tutorial: first figure](../tutorials/first_figure.md).
 
 ## Pin the version in your project repository
@@ -74,7 +74,7 @@ Write the release into a `requirements.txt` at the top of your project repositor
 (a co-author, a reviewer, you in two years) installs the same Figrism:
 
 ```text
-figrism==0.5.3
+figrism==0.5.4
 ```
 
 ```bash
