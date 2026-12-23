@@ -72,6 +72,12 @@ SPECS = (
     ToolSpec("figrism_lineage", "lineage"),
     ToolSpec("figrism_lint", "lint", exclude=("write", "check")),
     ToolSpec("figrism_claims", "claims", exclude=("write", "check")),
+    ToolSpec("figrism_manuscript_check", "manuscript", ("check",),
+             description="Look up every live number, figure, panel and citation key a manuscript's text refers to and "
+                         "report the ones that no longer hold. It does not judge the prose."),
+    ToolSpec("figrism_manuscript_preview", "manuscript", ("preview",), kind="build", exclude=("numbers",),
+             description="Write a copy of the manuscript with its live numbers filled in, for reading. Writes only "
+                         "under outputs/manuscripts/."),
     ToolSpec("figrism_build", "build", kind="build", timeout=3600,
              description="Build projects (analysis -> publish -> verify); preflight adds the print checks "
                          "(overlaps, clipping, sizes, fonts). Writes only under outputs/."),

@@ -35,6 +35,7 @@ AI에게 말로 시키는 일은 모두 아래 명령으로도 할 수 있습니
 | 빌드가 기본값으로 대신한 키를 설정에 채우기 | `figrism param sync 이름` (미리보기) → `--apply` | 6 |
 | 안 쓰이는 설정 키·오타 찾기 | `figrism lint 이름` | 6 |
 | 손으로 쓴 숫자 찾기 | `figrism claims 이름 --list` | 9 |
+| 원고를 그림과 대조 | `figrism manuscript check 이름` | |
 | 인쇄 크기 감사 | `figrism audit-print` | 7 |
 
 ## 출처와 신선도

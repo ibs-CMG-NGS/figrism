@@ -6,6 +6,14 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `figrism manuscript check`: looks up what a manuscript's text refers to -- live numbers (`{name}`), figures and
+  panels of the storyline, tables, citation keys in the `.bib` file, text that must not be published -- and reports
+  what no longer holds, by file and line. It checks references, not prose. `figrism manuscript preview` writes a copy
+  with the numbers filled in and a table of the figure each came from. Both are MCP tools
+  (`figrism_manuscript_check`, `figrism_manuscript_preview`); how-to: `docs/howto/manuscript.md`.
+
 ## [0.5.4] — 2026-12-21
 
 ### Added

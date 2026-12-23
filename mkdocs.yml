@@ -69,6 +69,7 @@ plugins:
             "Connect AI agents (figrism mcp)": "AI 에이전트 연결 (figrism mcp)"
             "Write a domain pack": "새 분야 팩 만들기"
             "Switch to a journal's format": "저널 규격으로 바꾸기"
+            "Check a manuscript against its figures": "원고를 그림과 대조하기"
             "Reference": "레퍼런스"
             "Data bundle contracts": "데이터 번들 계약서"
             "Table bundles (lines, scatter)": "표 번들 (선·산점도)"
@@ -148,6 +149,7 @@ nav:
       - Switch to a journal's format: howto/journal_presets.md
       - Compute the numbers a figure prints: howto/analysis_recipes.md
       - Draw a summary table: howto/tables.md
+      - Check a manuscript against its figures: howto/manuscript.md
   - Reference:
       - Data bundle contracts: contracts/README.md
       - Table bundles (lines, scatter): contracts/table_bundle_contract.md
