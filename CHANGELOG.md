@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-24
+
 ### Added
 
 - `figrism manuscript check`: looks up what a manuscript's text refers to -- live numbers (`{name}`), figures and
