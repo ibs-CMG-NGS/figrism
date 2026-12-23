@@ -35,6 +35,7 @@ Everything you can ask an AI to do can also be done with the commands below. Use
 | Write into the config the keys a build took from defaults | `figrism param sync name` (preview) → `--apply` | 6 |
 | Find unused config keys and typos | `figrism lint name` | 6 |
 | Find hand-typed numbers | `figrism claims name --list` | 9 |
+| Check a manuscript against its figures | `figrism manuscript check name` | |
 | Audit printed sizes | `figrism audit-print` | 7 |
 
 ## Provenance and freshness

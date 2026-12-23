@@ -8,6 +8,7 @@
     figrism lineage <project>            a figure's upstream: outputs <- run <- config <- code <- data bundles
     figrism diff-figure <project>        what changed in a figure since a storyline snapshot (or a saved record)
     figrism claims [project...]          numbers typed by hand into figure legends (--list, --write, --check)
+    figrism manuscript check|preview     numbers, figures and citation keys the manuscript text refers to
     figrism export <project>             a published figure as an RO-Crate (files, source data, provenance)
     figrism lint [project...]            config keys the build never read, likely typos, defaults used (--hardcoded)
     figrism param scaffold|explain|sync  renderer parameters: commented YAML, where a value comes from, fill defaults
@@ -546,6 +547,32 @@ def cmd_claims(args, root: Path) -> int:
     return EXIT_FAILED if worse else EXIT_OK
 
 
+def cmd_manuscript(args, root: Path) -> int:
+    """`figrism manuscript check|preview [TOPIC]` (figrism.manuscript)."""
+    from . import manuscript
+    if args.action == "preview":
+        res = manuscript.preview(root, args.topic)
+        lines = [f"{res['manuscript']}: {res['filled']} place(s) filled in, {res['missing']} without a value"
+                 + (" (marked in the text; `figrism manuscript check` says why)" if res["missing"] else "")]
+        _emit(args, res, "\n".join([*lines, *(f"  {f}" for f in [*res["files"], res["claims"]])]))
+        return EXIT_OK
+    res = manuscript.check(root, args.topic)
+    s = res["summary"]
+    lines = [f"{f['level'].upper():<8} {f['file']}:{f['line']}  [{f['code']}] {f['message']}" for f in res["findings"]]
+    if args.numbers:
+        lines += [f"NUMBER   {h['file']}  {h['number']}  ...{h['context']}..." for h in res["hand_typed"]]
+    lines += ["" if lines else "nothing to report",
+              f"{res['manuscript']}: {s['errors']} error(s), {s['warnings']} warning(s), {s['info']} note(s) in "
+              f"{len(res['files'])} file(s)",
+              f"  numbers     {s['claims_used']} live, {s['claims_unresolved']} without a value; {s['hand_typed_numbers']} "
+              "typed by hand that look like results" + ("" if args.numbers else " (--numbers lists them)"),
+              f"  figures     {s['figures_cited']} of {s['figures']} cited; {s['panels_uncited']} panel(s) never cited by letter",
+              f"  references  {s['references_cited']} cited, {s['references']} in the bibliography",
+              "These checks look up references only; whether the text says what the figures show is the author's to judge."]
+    _emit(args, res, "\n".join(lines))
+    return EXIT_FAILED if s["errors"] else EXIT_OK
+
+
 def cmd_bundle(args, root: Path) -> int:
     """`figrism bundle check <path>... | --all` and `figrism bundle contracts` (figrism.contracts)."""
     from .contracts import all_contracts, check_bundle, find_bundles, ingest_map
@@ -928,6 +955,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--check", action="store_true", help="exit 1 if any figure has more than the baseline")
     p.add_argument("--json", action="store_true", help="machine-readable output")
 
+    p = sub.add_parser("manuscript", help="check the numbers, figures, panels and citation keys a manuscript refers "
+                                          "to, or preview it with the numbers filled in")
+    p.add_argument("action", choices=("check", "preview"))
+    p.add_argument("topic", nargs="?", metavar="TOPIC",
+                   help="folder under docs/manuscripts/, or a folder path (default: the only one there)")
+    p.add_argument("--numbers", action="store_true", help="check: list the result-like numbers typed by hand")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+
     p = sub.add_parser("init", help="make a project repository here (or in PATH): folders, marker, rules, .gitignore, CI and its baselines")
     p.add_argument("path", nargs="?", default=".", help="folder to set up (default: the working directory)")
     p.add_argument("--dry-run", action="store_true", help="show the files; write nothing")
@@ -1044,7 +1079,7 @@ def main(argv: list[str] | None = None) -> int:
             root = None                                 # no repository needed (see _describes_package)
         handlers = {"list": cmd_list, "build": cmd_build, "verify": cmd_verify, "status": cmd_status,
                     "impact": cmd_impact, "lineage": cmd_lineage, "diff-figure": cmd_diff_figure,
-                    "claims": cmd_claims, "export": cmd_export, "lint": cmd_lint,
+                    "claims": cmd_claims, "manuscript": cmd_manuscript, "export": cmd_export, "lint": cmd_lint,
                     "param": cmd_param, "bundle": cmd_bundle, "renderers": cmd_renderers, "layouts": cmd_layouts, "new": cmd_new, "retire": cmd_retire, "promote": cmd_promote, "ingest": cmd_ingest,
                     "mcp": cmd_mcp}
         return {**ap.plugin_handlers, **handlers}[args.command](args, root)

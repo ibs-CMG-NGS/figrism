@@ -389,6 +389,27 @@ lets the figure spec write ``{n_anchors:,}`` (Python format: ``{share:.0%}``,
 provenance record. ``name`` must be a Python identifier; ``source`` says
 what was counted.
 
+### `claims.save_table`
+
+`from figrism import claims`
+
+```python
+claims.save_table(table, names=None)
+```
+
+Write the recorded numbers beside the table they belong to; returns the file.
+
+Call it in a table generator after the CSV is written::
+
+    claims.record("n_lines", len(rows), source="rows of the table")
+    out.to_csv(path, index=False)
+    claims.save_table(path)
+
+``<table>.claims.json`` holds the numbers and the table's checksum, so
+``figrism manuscript check`` can tell when the table was written again
+without them. ``names`` limits it to those numbers (default: every number
+this run recorded).
+
 ### `claims.use_from`
 
 `from figrism import claims`

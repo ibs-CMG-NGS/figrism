@@ -22,6 +22,7 @@ Every command of the `figrism` tool. `figrism <command> --help` shows the same. 
 | [`figrism lint`](#figrism-lint) | config keys the build never read, likely typos, and defaults used |
 | [`figrism list`](#figrism-list) | list projects |
 | [`figrism manifest`](#figrism-manifest) | consolidate outputs/clean_atlas_manifest.csv |
+| [`figrism manuscript`](#figrism-manuscript) | check the numbers, figures, panels and citation keys a manuscript refers to, or preview it with the numbers filled in |
 | [`figrism mcp`](#figrism-mcp) | serve the figrism commands as tools to AI agents (Model Context Protocol, stdio) |
 | [`figrism new`](#figrism-new) | create a project (config, analysis script, figure spec, build-list entry) or a renderer (module with its SCHEMA, test, export) |
 | [`figrism omics`](#figrism-omics) | omics pack: list its modules, renderers, contracts and plot types |
@@ -244,6 +245,21 @@ figrism list [-h] [--archived] [--json]
 consolidate outputs/clean_atlas_manifest.csv
 
 Runs `figrism.tools.consolidate_manifest`; its own options: `figrism manifest --help`.
+
+## figrism manuscript
+
+check the numbers, figures, panels and citation keys a manuscript refers to, or preview it with the numbers filled in
+
+```
+figrism manuscript [-h] [--numbers] [--json] {check,preview} [TOPIC]
+```
+
+| Argument | Meaning |
+|---|---|
+| `action` |  One of: check, preview. |
+| `topic` | folder under docs/manuscripts/, or a folder path (default: the only one there) |
+| `--numbers` | check: list the result-like numbers typed by hand |
+| `--json` | machine-readable output |
 
 ## figrism mcp
 

@@ -1,13 +1,14 @@
 # Status of the manuscript-drafting plan (plans/PLAN_MANUSCRIPT_DRAFTING.md) -- the single source of task state.
 # One card per task. Change a card when you claim, hand in or finish a task.
 # status: todo | in_progress | in_review | done | dropped | blocked
-# Pilot cards (P-*) run in the private study repository: record commits there as "pilot <sha>",
+# Two tracks (plan 3.1), both to be matured: T-* = track A, official commands; S-* = track B, skills and procedures.
+# Pilot cards (P-*) and track B cards (S-*) run in the private study repository: record commits there as "pilot <sha>",
 # and keep study details out of this file (plan G6).
-plan_version: 1
-gates:                          # researcher decisions (plan section 5): pending | passed <date and note>
+plan_version: 2                 # 2026-12-23
+gates:                          # researcher decisions (plan section 8): pending | passed <date and note>
   M1: "passed 2026-11-01 (folder docs/manuscripts/<topic>/ in the pilot repository; outline template as in the plan, section 2; journal decided by the author: Nature Communications)"   # pilot conventions
-  M2: pending                   # which tools Phase 3 builds (from the friction log and the baseline)
-  M3: pending                   # what moves into fig-atlas; public-content scan passed
+  M2: "passed 2026-12-23 (steps 1-4 in the order of plan v2, section 7; built in Figrism from the start)"   # which tools Phase 3 builds, in which order and where (proposal: plan v2, section 7)
+  M3: pending                   # which skill, templates and docs move into Figrism; public-content scan passed
   M4: pending                   # method paper: result or future work
 phase_gates:                    # a phase's cards can start only after these gates have passed
   1: [M1]
@@ -19,11 +20,11 @@ cards:
   - id: D-01
     title: "plan, status file, guardrails and metrics"
     phase: 0
-    status: in_review
+    status: done
     depends_on: []
     owner: "claude-code 2026-11-01"
-    commits: []
-    notes: "plans/PLAN_MANUSCRIPT_DRAFTING.md + this file; not committed yet"
+    commits: ["87ba72d"]
+    notes: "v1 committed 2026-11-09; v2 2026-12-23"
   - id: P-01
     title: "pilot conventions: manuscript folder, outline template (claim / evidence panel / reference role / boundary), writing order"
     phase: 1
@@ -39,7 +40,7 @@ cards:
     depends_on: [P-01]
     owner: "claude-code 2026-11-01"
     commits: []
-    notes: "what to check and in which order; no prose generation (plan section 3). Drafted 2026-11-01 in the pilot repository (.agents/skills/manuscript_draft/SKILL.md); not committed yet"
+    notes: "what to check and in which order; no prose generation (plan section 4). Drafted 2026-11-01 in the pilot repository (.agents/skills/manuscript_draft/SKILL.md); not committed yet"
   - id: P-03
     title: "pilot Results outline from storyline.yaml and FigureSpecs"
     phase: 1
@@ -56,14 +57,46 @@ cards:
     owner: "claude-code 2026-11-01"
     commits: []
     notes: "each repeated manual step with date and count; input to gate M2. Started 2026-11-01 (4 entries)"
-  - id: E-01
-    title: "baseline measurement on the first draft (plan section 6)"
-    phase: 2
+  - id: S-01
+    title: "procedure: from paragraph card to Results text (worked example, checklist per section)"
+    phase: 1
     status: todo
-    depends_on: [P-03]
+    depends_on: [P-02]
     owner: null
     commits: []
-    notes: "before any Phase 3 tool touches the draft"
+    notes: "track B, with step 1; does not wait for M2. Decided 2026-12-23 (Q7): the author writes one Review line per paragraph when locking it"
+  - id: S-02
+    title: "procedure: literature notes to topic cards to Discussion and Introduction"
+    phase: 1
+    status: todo
+    depends_on: [P-02]
+    owner: null
+    commits: []
+    notes: "track B, with step 2; does not wait for M2"
+  - id: S-03
+    title: "procedure: review claim strength against the boundary; revise paragraphs whose evidence changed"
+    phase: 1
+    status: todo
+    depends_on: [P-02]
+    owner: null
+    commits: []
+    notes: "track B, with step 3; judgement stays with the author"
+  - id: S-04
+    title: "procedure: take in and record co-author comments; pre-submission check"
+    phase: 1
+    status: todo
+    depends_on: [P-02]
+    owner: null
+    commits: []
+    notes: "track B, with step 4; depends on the answer to Q5"
+  - id: E-01
+    title: "baseline measurement on the first draft (plan section 9)"
+    phase: 2
+    status: in_progress
+    depends_on: [P-03]
+    owner: "claude-code 2026-12-23"
+    commits: []
+    notes: "before any Phase 3 tool touches the draft. Partial 2026-12-23: unresolved claim names 17 of 111 (outline) and 5 of 15 (first Discussion module). Not measured yet: panel citations, hand-typed result numbers sorted by a person. With T-03: 7 panels never cited by letter, 3 citations of figures that no longer exist"
   - id: T-01
     title: "outline scaffold from storyline.yaml + FigureSpecs"
     phase: 3
@@ -71,23 +104,23 @@ cards:
     depends_on: [E-01]
     owner: null
     commits: []
-    notes: "candidate; built only if M2 selects it"
+    notes: "candidate, step 3: figrism manuscript scaffold; a second run never touches written text"
   - id: T-02
     title: "live numbers in the manuscript text + hand-typed result count"
     phase: 3
-    status: todo
+    status: in_review
     depends_on: [E-01]
-    owner: null
-    commits: []
-    notes: "candidate; extends AGENTS.md 4.5 and fa claims from legends to the text"
+    owner: "claude-code 2026-12-23"
+    commits: ["c1cbf2e"]
+    notes: "candidate, step 1: figrism manuscript check / preview; extends AGENTS.md 4.5 and figrism claims from legends to the text. Built 2026-12-23 (figrism/manuscript.py, tests/test_manuscript.py). Same day, not committed yet: numbers recorded by table generators (figrism.claims.save_table), because the pilot had 10 numbers only a table states"
   - id: T-03
     title: "figure and panel citation coverage check"
     phase: 3
-    status: todo
+    status: in_review
     depends_on: [E-01]
-    owner: null
-    commits: []
-    notes: "candidate"
+    owner: "claude-code 2026-12-23"
+    commits: ["c1cbf2e"]
+    notes: "candidate, step 1: part of figrism manuscript check. Built 2026-12-23 with T-02"
   - id: T-04
     title: "reference check: cited keys in .bib, DOI/PMID resolve"
     phase: 3
@@ -95,7 +128,7 @@ cards:
     depends_on: [E-01]
     owner: null
     commits: []
-    notes: "candidate; a network lookup is a new external dependency -- decide offline behaviour at M2"
+    notes: "candidate, step 2: figrism manuscript refs add / check; proposal: offline by default, network only on request (plan 6.1)"
   - id: T-05
     title: "trace a sentence to its figure, data and request records"
     phase: 3
@@ -103,23 +136,39 @@ cards:
     depends_on: [E-01]
     owner: null
     commits: []
-    notes: "candidate; extends fa storyline evidence from figures to sentences"
+    notes: "candidate, step 4: figrism manuscript trace; extends figrism storyline evidence from figures to paragraphs"
+  - id: T-06
+    title: "find paragraphs whose evidence changed (recorded claim values and FigureSpec text)"
+    phase: 3
+    status: todo
+    depends_on: [T-02]
+    owner: null
+    commits: []
+    notes: "candidate, step 3: figrism manuscript status; follows Discussion paragraphs through the Results paragraphs they cite; added in plan v2"
+  - id: T-07
+    title: "compile the modules into one manuscript (Markdown; Word through pandoc when installed)"
+    phase: 3
+    status: todo
+    depends_on: [T-02, T-04]
+    owner: null
+    commits: []
+    notes: "candidate, step 4: figrism manuscript compile; moves earlier if co-authors edit in Word (plan v2, Q5)"
   - id: X-01
-    title: "move skill, templates and commands into fig-atlas; how-to in en and ko"
+    title: "move the skill and templates into Figrism; how-to in en and ko"
     phase: 4
     status: todo
-    depends_on: [P-02]
+    depends_on: [P-02, S-01, S-02, S-03]
     owner: null
     commits: []
     notes: "after gate M3; docs/ pages need both languages (tests/test_docs_i18n.py)"
   - id: X-02
     title: "synthetic example manuscript for tests and docs"
-    phase: 4
-    status: todo
-    depends_on: [X-01]
-    owner: null
+    phase: 3
+    status: in_progress
+    depends_on: [E-01]
+    owner: "claude-code 2026-12-23"
     commits: []
-    notes: "no study content (plan G6)"
+    notes: "no study content (plan G6); moved from phase 4 in plan v2: the tests of step 1 use it. 2026-12-23: a synthetic manuscript in tests/test_manuscript.py; no example under examples/ yet"
   - id: E-02
     title: "re-measure on the pilot; gate M4 decision"
     phase: 5
