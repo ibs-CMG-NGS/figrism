@@ -29,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-from .claims import PLACEHOLDER, scan
+from .claims import PLACEHOLDER, scan, table_digest, table_record
 from .projects import ProjectError, find_project
 
 MANUSCRIPTS = Path("docs") / "manuscripts"
@@ -250,7 +250,7 @@ def bib_keys(text: str) -> list[str]:
 # -------------------------------------------------------------- what is known --
 @dataclass
 class Evidence:
-    """What the storyline's figures have recorded."""
+    """What the storyline's figures and tables have recorded."""
     slots: dict[Slot, str] = field(default_factory=dict)              # slot -> its label in the storyline
     panels: dict[Slot, set[str]] = field(default_factory=dict)        # only figures whose spec names panels
     claims: dict[str, dict[str, dict]] = field(default_factory=dict)  # name -> {slot label: {"value", "source"}}
@@ -291,11 +291,30 @@ def evidence(root: Path, ms: Manuscript) -> Evidence:
             continue
         for name, v in (record.get("claims") or {}).items():
             ev.claims.setdefault(name, {})[label] = v
+    for entry in story.get("tables") or []:
+        table = root / str(entry.get("file") or "")
+        record_file = table_record(table) if entry.get("file") else None
+        if record_file is None or not record_file.is_file():
+            continue                                    # a table need not record numbers
+        label = str(entry.get("slot", ""))
+        try:
+            record = json.loads(record_file.read_text(encoding="utf-8"))
+            current = table.is_file() and record["sha256"] == table_digest(table)
+            recorded = dict(record["claims"])
+        except (ValueError, KeyError, TypeError):
+            current = False
+        if not current:
+            again = f"run {entry['generator']}" if entry.get("generator") else "run its generator"
+            ev.problems.append(("error", "table-claims-stale", f"{label}: {record_file.name} does not belong to the "
+                                f"present {table.name}, so its numbers are not used; {again} again"))
+            continue
+        for name, v in recorded.items():
+            ev.claims.setdefault(name, {})[label] = v
     return ev
 
 
 def _values(ev: Evidence, name: str) -> list:
-    """The distinct values the figures recorded under ``name``."""
+    """The distinct values the figures and tables recorded under ``name``."""
     out: list = []
     for v in ev.claims.get(name, {}).values():
         if not any(type(v.get("value")) is type(o) and v.get("value") == o for o in out):
@@ -308,11 +327,11 @@ def _filled(ev: Evidence, name: str, spec: str) -> tuple[str | None, tuple[str, 
     values = _values(ev, name)
     if not values:
         near = difflib.get_close_matches(name, ev.claims, n=3, cutoff=0.75)
-        return None, ("claim-missing", f"{{{name}}}: no figure of the storyline records this number"
+        return None, ("claim-missing", f"{{{name}}}: no figure or table of the storyline records this number"
                       + (f" (similar: {', '.join(near)})" if near else ""))
     if len(values) > 1:
         each = "; ".join(f"{label}: {v.get('value')}" for label, v in ev.claims[name].items())
-        return None, ("claim-conflict", f"{{{name}}}: figures record different values ({each})")
+        return None, ("claim-conflict", f"{{{name}}}: recorded with different values ({each})")
     try:
         return format(values[0], spec), None
     except (ValueError, TypeError) as exc:
@@ -452,7 +471,7 @@ def check(root: Path, topic: str | None = None) -> dict:
 def preview(root: Path, topic: str | None = None) -> dict:
     """Write the manuscript with its numbers filled in to
     ``outputs/manuscripts/<topic>/preview/``, and ``claims.csv`` beside it: which
-    figure each number came from. The manuscript itself is not touched."""
+    figure or table each number came from. The manuscript itself is not touched."""
     root = root.resolve()
     ms = load(root, topic)
     ev = evidence(root, ms)
@@ -470,7 +489,7 @@ def preview(root: Path, topic: str | None = None) -> dict:
                 shown, missing = f"**[{problem[0]}: {name}]**", missing + 1
             recorded = ev.claims.get(name, {})
             rows.append({"file": rel, "line": _line(text, m.start()), "claim": name, "shown": "" if problem else shown,
-                         "figures": "; ".join(recorded),
+                         "recorded_by": "; ".join(recorded),
                          "source": next(iter(recorded.values()), {}).get("source", ""),
                          "problem": problem[0] if problem else ""})
             parts += [text[last:m.start()], shown]
@@ -489,7 +508,7 @@ def preview(root: Path, topic: str | None = None) -> dict:
             old.unlink()
     table = out / "claims.csv"
     with table.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["file", "line", "claim", "shown", "figures", "source", "problem"])
+        w = csv.DictWriter(fh, fieldnames=["file", "line", "claim", "shown", "recorded_by", "source", "problem"])
         w.writeheader()
         w.writerows(rows)
     return {"manuscript": ms.topic, "files": [p.relative_to(root).as_posix() for p in written],

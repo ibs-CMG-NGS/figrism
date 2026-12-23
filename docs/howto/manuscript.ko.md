@@ -26,10 +26,25 @@ The treatment raised {n_up:,} genes (Fig. 1b), as reported before [@lee2020].
 ```
 
 - `{n_up:,}`는 분석 스크립트가 `figrism.claims.record`로 기록한 숫자입니다. 콜론 뒤는 파이썬 형식입니다: `{share:.0%}`,
-  `{p:.2g}`.
+  `{p:.2g}`. 표도 숫자를 기록할 수 있습니다(아래).
 - `Fig. 1b`, `Figs. 1–3`, `Supplementary Fig. S1a, b`, `Table 1`은 스토리라인에서 찾습니다. 패널 글자는 그림 spec에서
   찾습니다(`Panel b: ...`로 시작하는 설명).
 - `[@lee2020]`은 `references.bib`의 키입니다.
+
+## 표의 숫자 기록하기
+
+표에만 있는 숫자는 그 표를 만드는 스크립트가 기록합니다.
+
+```python
+from figrism import claims
+
+claims.record("n_lines", len(rows), source="rows of the table")
+out.to_csv(path, index=False)
+claims.save_table(path)
+```
+
+`save_table`은 CSV 옆에 `<표 이름>.claims.json`을 쓰고 표의 체크섬을 함께 남깁니다. 점검 명령은 스토리라인의 `tables:`에
+`file:`로 적힌 표마다 이 파일을 읽습니다. 파일이 없어도 괜찮습니다. 그 표의 숫자를 모를 뿐입니다.
 
 ## 점검하기
 
@@ -39,8 +54,9 @@ figrism manuscript check dose-study
 
 | 결과 | 수준 | 할 일 |
 |---|---|---|
-| `claim-missing` | 오류 | 스토리라인의 어느 그림도 이 숫자를 기록하지 않습니다. 이름이 틀렸거나 그림이 은퇴했습니다 |
-| `claim-conflict` | 오류 | 두 그림이 같은 이름에 다른 값을 기록합니다. 하나의 이름을 바꿉니다 |
+| `claim-missing` | 오류 | 스토리라인의 어느 그림이나 표도 이 숫자를 기록하지 않습니다. 이름이 틀렸거나 그림이 은퇴했습니다 |
+| `claim-conflict` | 오류 | 두 그림이나 표가 같은 이름에 다른 값을 기록합니다. 하나의 이름을 바꿉니다 |
+| `table-claims-stale` | 오류 | 숫자를 기록한 뒤에 표가 바뀌었습니다. 표 생성 스크립트를 다시 실행합니다 |
 | `claim-format` | 오류 | 형식이 값과 맞지 않습니다 |
 | `claim-unformatted` | 경고 | 소수점 아래가 모두 찍힙니다. 형식을 붙입니다 |
 | `figure-missing`, `table-missing`, `panel-missing` | 오류 | 스토리라인에 없는 것을 인용합니다 |
@@ -54,7 +70,7 @@ figrism manuscript check dose-study
 오류가 있으면 종료 코드 1로 끝납니다. `--numbers`는 손으로 친 숫자 중 결과처럼 보이는 것을 나열합니다(어림으로 가립니다).
 `--json`은 스크립트에 쓸 결과를 냅니다.
 
-숫자는 각 그림의 마지막 빌드에서 옵니다. 빌드가 낡았는지는 `figrism status`가 알려 줍니다.
+숫자는 각 그림의 마지막 빌드와 각 표 스크립트의 마지막 실행에서 옵니다. 빌드가 낡았는지는 `figrism status`가 알려 줍니다.
 
 옛 그림 번호를 적어 둔 기록 같은 작업 메모는 점검에서 뺄 수 있습니다.
 
@@ -73,7 +89,7 @@ figrism manuscript preview dose-study
 ```
 
 사본을 `outputs/manuscripts/dose-study/preview/`에 씁니다. 값이 없는 숫자는 굵게 표시합니다. 옆의 `claims.csv`는 숫자마다
-그것을 기록한 그림을 적은 표입니다. 고칠 때는 미리보기가 아니라 원고를 고칩니다.
+그것을 기록한 그림이나 표를 적은 표입니다. 고칠 때는 미리보기가 아니라 원고를 고칩니다.
 
 ## 설정
 

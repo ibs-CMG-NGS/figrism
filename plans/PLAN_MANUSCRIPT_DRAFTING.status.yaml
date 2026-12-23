@@ -112,7 +112,7 @@ cards:
     depends_on: [E-01]
     owner: "claude-code 2026-12-23"
     commits: ["c1cbf2e"]
-    notes: "candidate, step 1: figrism manuscript check / preview; extends AGENTS.md 4.5 and figrism claims from legends to the text. Built 2026-12-23 (figrism/manuscript.py, tests/test_manuscript.py)"
+    notes: "candidate, step 1: figrism manuscript check / preview; extends AGENTS.md 4.5 and figrism claims from legends to the text. Built 2026-12-23 (figrism/manuscript.py, tests/test_manuscript.py). Same day, not committed yet: numbers recorded by table generators (figrism.claims.save_table), because the pilot had 10 numbers only a table states"
   - id: T-03
     title: "figure and panel citation coverage check"
     phase: 3

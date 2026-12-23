@@ -17,6 +17,10 @@ and the FigureSpec text refers to them with placeholders::
 publish fills the placeholders (Python format specs: ``{n:,}``, ``{f:.1%}``).
 A placeholder with no recorded value is left as written and verify FAILs.
 
+A table generator records the numbers its table states in the same way and calls
+``save_table`` after writing the CSV; ``figrism manuscript`` reads them for the
+tables of the storyline.
+
 ``scan`` finds the numbers still typed by hand, so their count can be
 tracked down to zero. It sorts every number it finds:
 
@@ -30,7 +34,10 @@ The sort is a heuristic: read the ``claim`` list before acting on it.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+from pathlib import Path
 
 # values recorded by this run (name -> {"value", "source"}); the provenance
 # recorder copies them into every figure record the run writes.
@@ -53,6 +60,38 @@ def record(name: str, value, source: str = "") -> object:
         value = value.item()
     REGISTRY[name] = {"value": value, "source": source}
     return value
+
+
+def table_record(table) -> Path:
+    """Where the numbers recorded for a table are kept: ``<table>.claims.json`` beside it."""
+    return Path(table).with_suffix(".claims.json")
+
+
+def table_digest(table) -> str:
+    """SHA-256 of a table file, the same whichever line endings it has."""
+    return hashlib.sha256(Path(table).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def save_table(table, names: list[str] | None = None) -> Path:
+    """Write the recorded numbers beside the table they belong to; returns the file.
+
+    Call it in a table generator after the CSV is written::
+
+        claims.record("n_lines", len(rows), source="rows of the table")
+        out.to_csv(path, index=False)
+        claims.save_table(path)
+
+    ``<table>.claims.json`` holds the numbers and the table's checksum, so
+    ``figrism manuscript check`` can tell when the table was written again
+    without them. ``names`` limits it to those numbers (default: every number
+    this run recorded)."""
+    chosen = list(REGISTRY) if names is None else list(names)
+    if unknown := [n for n in chosen if n not in REGISTRY]:
+        raise ValueError(f"not recorded in this run: {', '.join(unknown)}")
+    path = table_record(table)
+    record_ = {"table": Path(table).name, "sha256": table_digest(table), "claims": {n: REGISTRY[n] for n in chosen}}
+    path.write_text(json.dumps(record_, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return path
 
 
 def fill(text: str, values: dict) -> tuple[str, list[str]]:

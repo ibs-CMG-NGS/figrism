@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from figrism import claims
 from figrism import manuscript as ms
 from figrism.cli import EXIT_FAILED, EXIT_OK, EXIT_USAGE, main
 
@@ -121,6 +122,53 @@ def test_the_same_value_in_two_figures_is_no_conflict(repo):
 def test_a_number_without_a_format_is_a_warning(repo):
     _text(repo).write_text(CLEAN + "{raw} and {raw:.2f}\n", encoding="utf-8")
     assert _codes(ms.check(repo, "demo"), "warning") == ["claim-unformatted"]
+
+
+@pytest.fixture
+def table(repo, monkeypatch) -> Path:
+    """The storyline's table, whose generator recorded two numbers and saved one."""
+    monkeypatch.setattr(claims, "REGISTRY", {})
+    path = repo / "t.csv"
+    path.write_bytes(b"line,share\na,61.19\n")
+    claims.record("table_share", 61.19, source="column share, line a")
+    claims.record("other", 1)
+    assert claims.save_table(path, ["table_share"]) == repo / "t.claims.json"
+    _text(repo).write_text(CLEAN + "{table_share:.1f}% (Table 1)\n", encoding="utf-8")
+    return path
+
+
+def test_a_number_recorded_with_a_table(repo, table):
+    assert _codes(ms.check(repo, "demo")) == []
+    table.write_bytes(table.read_bytes().replace(b"\n", b"\r\n"))                    # line endings are no change
+    assert _codes(ms.check(repo, "demo")) == []
+    ms.preview(repo, "demo")
+    out = repo / "outputs/manuscripts/demo/preview"
+    assert "61.2% (Table 1)" in (out / "02_results/R01.md").read_text(encoding="utf-8")
+    assert "Main Table 1,\"column share, line a\"" in (out / "claims.csv").read_text(encoding="utf-8")
+    _text(repo).write_text(CLEAN + "{other}\n", encoding="utf-8")                    # recorded, not saved
+    assert _codes(ms.check(repo, "demo")) == ["claim-missing"]
+
+
+@pytest.mark.parametrize("fault", ["rewritten", "gone", "unreadable"])
+def test_numbers_of_another_version_of_the_table_are_not_used(repo, table, fault):
+    if fault == "rewritten":
+        table.write_bytes(b"line,share\na,58.0\n")
+    elif fault == "gone":
+        table.unlink()
+    else:
+        claims.table_record(table).write_text("[]", encoding="utf-8")
+    assert sorted(_codes(ms.check(repo, "demo"))) == ["claim-missing", "table-claims-stale"]
+
+
+def test_a_table_and_a_figure_can_disagree(repo, table):
+    claims.record("n_up", 1235)
+    claims.save_table(table)
+    assert "claim-conflict" in _codes(ms.check(repo, "demo"))
+
+
+def test_save_table_refuses_a_number_that_was_not_recorded(repo, table):
+    with pytest.raises(ValueError, match="nope"):
+        claims.save_table(table, ["nope"])
 
 
 def test_front_matter_states(repo):

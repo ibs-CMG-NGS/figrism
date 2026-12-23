@@ -26,10 +26,25 @@ The treatment raised {n_up:,} genes (Fig. 1b), as reported before [@lee2020].
 ```
 
 - `{n_up:,}` is a number an analysis script recorded with `figrism.claims.record`. The part after the colon is a Python
-  format: `{share:.0%}`, `{p:.2g}`.
+  format: `{share:.0%}`, `{p:.2g}`. A table can record numbers too (see below).
 - `Fig. 1b`, `Figs. 1–3`, `Supplementary Fig. S1a, b` and `Table 1` are looked up in the storyline, and panel letters in
   the figure's spec (its notes that start with `Panel b: ...`).
 - `[@lee2020]` is a key in `references.bib`.
+
+## Record the numbers of a table
+
+A number that only a table states is recorded by the script that writes the table:
+
+```python
+from figrism import claims
+
+claims.record("n_lines", len(rows), source="rows of the table")
+out.to_csv(path, index=False)
+claims.save_table(path)
+```
+
+`save_table` writes `<table>.claims.json` beside the CSV, with the table's checksum. The check reads it for every table
+the storyline lists under `tables:` with its `file:`. A table without this file is fine; its numbers are not known.
 
 ## Check it
 
@@ -39,8 +54,9 @@ figrism manuscript check dose-study
 
 | Finding | Level | What to do |
 |---|---|---|
-| `claim-missing` | error | No figure of the storyline records this number: the name is misspelt, or its figure was retired |
-| `claim-conflict` | error | Two figures record different values under one name: rename one |
+| `claim-missing` | error | No figure or table of the storyline records this number: the name is misspelt, or its figure was retired |
+| `claim-conflict` | error | Two figures or tables record different values under one name: rename one |
+| `table-claims-stale` | error | The table changed after its numbers were recorded: run its generator again |
 | `claim-format` | error | The format does not fit the value |
 | `claim-unformatted` | warning | The number would print with all its decimals: add a format |
 | `figure-missing`, `table-missing`, `panel-missing` | error | The text cites something the storyline does not have |
@@ -54,7 +70,7 @@ figrism manuscript check dose-study
 The command ends with exit code 1 when there is an error. `--numbers` lists the numbers typed by hand that look like
 results; the sort is heuristic. `--json` gives the report to a script.
 
-The numbers come from the last build of each figure. `figrism status` says whether a build is out of date.
+The numbers come from the last build of each figure and the last run of each table's script. `figrism status` says whether a build is out of date.
 
 Working notes in a manuscript file, such as a record of old figure numbers, can be left out of the check:
 
@@ -73,7 +89,7 @@ figrism manuscript preview dose-study
 ```
 
 This writes a copy to `outputs/manuscripts/dose-study/preview/`. A number without a value is marked in bold.
-`claims.csv` beside it lists every number with the figures that recorded it. Edit the manuscript, never the preview.
+`claims.csv` beside it lists every number with the figures and tables that recorded it. Edit the manuscript, never the preview.
 
 ## Settings
 

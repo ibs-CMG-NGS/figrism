@@ -157,7 +157,7 @@ API = [
     ("Numbers in legends",
      "A number a legend quotes is recorded by the script and written as `{name}` in the figure spec "
      "(AGENTS.md 4.5).",
-     ["figrism.claims:record", "figrism.claims:use_from", "figrism.claims:scan"]),
+     ["figrism.claims:record", "figrism.claims:save_table", "figrism.claims:use_from", "figrism.claims:scan"]),
     ("Statistics",
      "Stars and brackets come from these tests; the table is published with the figure (AGENTS.md 4.6).",
      ["figrism.stats:compare_to_control", "figrism.stats:two_group", "figrism.stats:anova",
