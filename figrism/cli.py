@@ -14,6 +14,7 @@
     figrism param scaffold|explain|sync  renderer parameters: commented YAML, where a value comes from, fill defaults
     figrism audit-print ...              printed font/line sizes on a page preset
     figrism preflight ...                overlap, clipping and panel-intrusion checks
+    figrism audit [path...]              random numbers in scripts and figures without raw data, unless explained
     figrism baseline check|record ...    compendium output hashes (regression check)
     figrism inventory [--check]          which project uses which renderer
     figrism storyline [--plan ...]       compile storyline compendium PDF(s); also init | registry | check | revisions | snapshots | diff | requests | evidence
@@ -573,6 +574,35 @@ def cmd_manuscript(args, root: Path) -> int:
     return EXIT_FAILED if s["errors"] else EXIT_OK
 
 
+def cmd_audit(args, root: Path) -> int:
+    from .integrity import DEFAULT_SCAN_ROOTS, audit
+    both = args.rng == args.inputs
+    missing = [p for p in args.paths if not (root / p).exists()]
+    if missing:
+        print(f"figrism audit: no such file or folder: {', '.join(missing)}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.paths and args.inputs and not args.rng:
+        print("figrism audit: paths name scripts; --inputs looks at published figures", file=sys.stderr)
+        return EXIT_USAGE
+    res = audit(root, rng=args.rng or both, inputs=(args.inputs or both) and not args.paths,
+                scan_roots=args.paths or DEFAULT_SCAN_ROOTS)
+    lines = []
+    for f in res["findings"]:
+        if f["allowed"] is not None and not args.all:
+            continue
+        where = f["where"] + (f":{f['line']}" if f["line"] else "")
+        lines.append(f"{'allowed' if f['allowed'] is not None else 'CHECK  '}  {f['check']}  {where}")
+        lines.append(f"         {f['message']}")
+        lines.append(f"         {'reason: ' + f['allowed'] if f['allowed'] is not None else '-> ' + f['hint']}")
+    seen = [t for t in (f"{res['files']} script(s)" if res["files"] is not None else "",
+                        f"{res['figures']} published figure(s)" if res["figures"] is not None else "") if t]
+    lines.append(f"{' and '.join(seen)} checked: {res['unexplained']} finding(s) without an explanation, "
+                 f"{res['allowed']} explained" + ("" if args.all or not res["allowed"] else " (--all lists them)"))
+    lines.append("A finding asks for a reason; it does not say that the figure is wrong.")
+    _emit(args, res, "\n".join(lines))
+    return EXIT_OK if res["ok"] else EXIT_FAILED
+
+
 def cmd_bundle(args, root: Path) -> int:
     """`figrism bundle check <path>... | --all` and `figrism bundle contracts` (figrism.contracts)."""
     from .contracts import all_contracts, check_bundle, find_bundles, ingest_map
@@ -1024,6 +1054,15 @@ def build_parser() -> argparse.ArgumentParser:
                         "or 'fixed_size' for a panel kept at its printed size")
     p.add_argument("--json", action="store_true", help="machine-readable output")
 
+    p = sub.add_parser("audit", help="where a figure's values come from: random numbers in scripts and published figures "
+                                     "without raw data, unless a reason is written down")
+    p.add_argument("paths", nargs="*", metavar="PATH",
+                   help="scripts or folders to read (default: analysis, scripts and renderers, and the published figures)")
+    p.add_argument("--rng", action="store_true", help="only the random numbers in scripts")
+    p.add_argument("--inputs", action="store_true", help="only the data files of the published figures")
+    p.add_argument("--all", action="store_true", help="list the explained findings too, with their reasons")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+
     p = sub.add_parser("bundle", help="data bundles: check them against their contract, or list the contracts")
     p.add_argument("action", choices=("check", "contracts"))
     p.add_argument("paths", nargs="*", metavar="BUNDLE", help="bundle folder(s) (default with check: every bundle under raw_data/)")
@@ -1080,7 +1119,7 @@ def main(argv: list[str] | None = None) -> int:
         handlers = {"list": cmd_list, "build": cmd_build, "verify": cmd_verify, "status": cmd_status,
                     "impact": cmd_impact, "lineage": cmd_lineage, "diff-figure": cmd_diff_figure,
                     "claims": cmd_claims, "manuscript": cmd_manuscript, "export": cmd_export, "lint": cmd_lint,
-                    "param": cmd_param, "bundle": cmd_bundle, "renderers": cmd_renderers, "layouts": cmd_layouts, "new": cmd_new, "retire": cmd_retire, "promote": cmd_promote, "ingest": cmd_ingest,
+                    "param": cmd_param, "audit": cmd_audit, "bundle": cmd_bundle, "renderers": cmd_renderers, "layouts": cmd_layouts, "new": cmd_new, "retire": cmd_retire, "promote": cmd_promote, "ingest": cmd_ingest,
                     "mcp": cmd_mcp}
         return {**ap.plugin_handlers, **handlers}[args.command](args, root)
     except ProjectError as exc:

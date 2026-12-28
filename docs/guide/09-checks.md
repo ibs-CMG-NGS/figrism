@@ -22,6 +22,7 @@ Preflight draws the figure at its real size and finds, in advance, the problems 
 | Fonts | Font formats journals do not accept, a missing font replaced by another |
 | Colour | Colour pairs colour-blind readers find hard to tell apart, rainbow colour bars, too little contrast between text and background |
 | Consistency | Alignment and size of the panel tags (a, b, c), one or two texts in an odd size (usually a mistake) |
+| Data shown as they are | Bars on an axis that does not include where they start, points cut off by the axis limits, two different scales in one frame |
 
 Results come in three levels.
 
