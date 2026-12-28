@@ -40,12 +40,12 @@ pip install figrism
 사본이 아닙니다. 폴더는 건드리지 말고 git에서 빼 둡니다(`figrism init`이 쓰는 `.gitignore`가 빼 줍니다). 처음부터
 다시 하려면 폴더를 지우고 명령을 다시 실행합니다. 새 터미널을 열 때마다 `figrism`을 쓰기 전에 활성화합니다.
 
-특정 릴리스를 설치하려면 버전을 적습니다: `pip install figrism==0.5.4`. 릴리스마다 바뀐 내용은
+특정 릴리스를 설치하려면 버전을 적습니다: `pip install figrism==0.6.0`. 릴리스마다 바뀐 내용은
 [릴리스 페이지](https://github.com/ibs-CMG-NGS/figrism/releases)에 있습니다. 0.5.3보다 앞선 릴리스는 PyPI에 없습니다.
 그런 릴리스나 아직 릴리스하지 않은 버전은 GitHub에서 설치합니다(Git 필요).
 
 ```bash
-pip install "git+https://github.com/ibs-CMG-NGS/figrism@v0.5.4"
+pip install "git+https://github.com/ibs-CMG-NGS/figrism@v0.6.0"
 ```
 
 선택 기능은 대괄호 안에 이름을 씁니다. `workflow`(Snakemake), `docs`(이 문서 사이트 빌드), `test`(pytest)입니다.
@@ -61,7 +61,7 @@ figrism --version
 figrism --help
 ```
 
-`figrism --version`은 버전과 패키지를 불러오는 폴더를 보여 줍니다. 예: `figrism 0.5.4 (.../site-packages)`. `figrism renderers`와 `figrism layouts`는 프로젝트 저장소를 만들기 전에도 그릴 수 있는 그림과 배치를 보여 줍니다.
+`figrism --version`은 버전과 패키지를 불러오는 폴더를 보여 줍니다. 예: `figrism 0.6.0 (.../site-packages)`. `figrism renderers`와 `figrism layouts`는 프로젝트 저장소를 만들기 전에도 그릴 수 있는 그림과 배치를 보여 줍니다.
 다음은 프로젝트 저장소와 첫 그림 만들기입니다: [튜토리얼: 첫 그림](../tutorials/first_figure.md).
 
 ## 프로젝트 저장소에 버전 고정
@@ -70,7 +70,7 @@ figrism --help
 Figrism을 설치합니다.
 
 ```text
-figrism==0.5.4
+figrism==0.6.0
 ```
 
 ```bash
