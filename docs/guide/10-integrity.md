@@ -62,6 +62,37 @@ A nonlinear brightness adjustment (gamma ≠ 1) makes verify warn. Gamma adjustm
 
 A worked example: [the microscopy tutorial](../tutorials/imaging_figure.md)
 
+## Where the values come from
+
+`figrism audit` looks behind the figures. It reads the scripts without running them and looks at what each build read, and it lists what needs an explanation.
+
+| What it finds | Why it matters | What to do |
+|---|---|---|
+| Random numbers without a seed | The figure changes at every build | Give the generator a seed from the config |
+| A call that draws random numbers | Fine for spreading points sideways, a bootstrap or a permutation test; wrong where measured values belong | Write what they are for beside the call |
+| A figure that read no data, or none from `raw_data/` | Its values may be typed into the script | Bring the data in as a bundle, or write why there are none |
+
+The reason for a random number is a comment on the same line:
+
+```python
+x = k + rng.uniform(-w, w, n)   # figrism: allow-rng jitter on the x axis; the values are not touched
+```
+
+The reason for a figure without raw data goes into its config:
+
+```yaml
+audit:
+  allow:
+    no_data_input: "schematic; no data"
+```
+
+- Every call needs its own reason, so a placeholder added later to a script that is already explained is still listed.
+- **A finding is a question, not an accusation**, and an empty list is no proof. The audit cannot see a value typed into a script or a data file made elsewhere, and it does not judge whether a reason is true.
+
+💬 **Ask an AI:** "Run the audit and show me each finding with its line. I will tell you the reasons."
+
+⌨ **Command:** `figrism audit`
+
 ## Good to know
 
 The rules of this chapter are not paperwork. They let you **answer from the record** to reviewers' questions, journals' requests for material and any suspicion of misconduct. You do not have to rely on remembering "how did I do that back then".

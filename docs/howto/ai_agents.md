@@ -16,6 +16,7 @@ The agent starts this command as a child process and talks to it over standard i
 | `figrism_bundle_check` | Checks a bundle against its contract | No |
 | `figrism_status`, `figrism_impact`, `figrism_lineage` | Stale figures, what a file affects, where a figure came from | No |
 | `figrism_lint`, `figrism_claims` | Config keys never read and typos, hand-typed numbers | No |
+| `figrism_audit` | Random numbers in scripts, figures without raw data | No |
 | `figrism_build`, `figrism_verify` | Building (with preflight) and verifying | Only `outputs/` |
 | `figrism_figure_images` | Returns the built figures and preflight overlays as images | No |
 | `figrism_new_project`, `figrism_new_renderer`, `figrism_ingest_bundle`, `figrism_promote`, `figrism_retire` | Creating projects and renderers, bringing in bundles, promoting, retiring | **Yes** (section 2) |

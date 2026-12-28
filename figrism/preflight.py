@@ -77,6 +77,14 @@ C4 colour
     CVD is simulated with Machado et al. (2009) matrices at full severity on
     linear RGB; colour difference is CIELAB delta-E (1976).
 
+C9 data shown as they are
+    bar_truncated_baseline    a linear axis leaves out the base its bars start
+                              from (0, or a common reference)                  warn
+    data_clipped_by_axis      points, line vertices or bar ends lie outside
+                              the axis limits and are not shown                warn
+    dual_axis_detected        data on different scales share one frame
+                              (twinx, twiny)                                   warn
+
 A "panel" groups an axes with its colorbars, insets and twin axes, so
 overlaps between those are never reported. All geometry is reported in mm
 on the figure canvas (origin bottom-left).
@@ -135,6 +143,7 @@ DEFAULTS = {
     "panel_tag_size_pt": None,   # required tag size (journal presets set it)
     "font_size_outlier_frac": 0.25,  # a role's sizes differing from its mode in at most this share
     "muted_max_chroma": 16.0,    # CIELAB chroma up to which a text colour counts as grey (slate greys 7-15, pastels 30+)
+    "data_clip_tol_frac": 1e-5,  # a point this fraction of the axis beyond its limit still counts as shown
     "allow": {},                 # name -> reason: defects shown on purpose in axes with gid "figrism-allow:<name>"
 }
 
@@ -1112,6 +1121,137 @@ def _check_font_sizes(fig, texts: list[_Text], p: dict) -> list[Finding]:
     return out
 
 
+def _data_axes(fig) -> list:
+    """The axes that show data on scales of their own: visible, with their axis on, no colorbars."""
+    return [ax for ax in fig.get_axes() if ax.get_visible() and ax.axison and not hasattr(ax, "_colorbar")]
+
+
+def _bars(ax) -> dict[str, list]:
+    """'vertical' / 'horizontal' -> (base, end) of every drawn bar, in data units."""
+    from matplotlib.container import BarContainer
+
+    out: dict[str, list] = {}
+    for c in ax.containers:
+        if not isinstance(c, BarContainer):
+            continue
+        orient = getattr(c, "orientation", None) or "vertical"
+        for b in c.patches:
+            base, length = (b.get_x(), b.get_width()) if orient == "horizontal" else (b.get_y(), b.get_height())
+            if b.get_visible() and math.isfinite(base) and math.isfinite(length):
+                out.setdefault(orient, []).append((float(base), float(base + length)))
+    return out
+
+
+def _check_bar_baseline(fig, renderer, p: dict) -> list[Finding]:
+    """Bars that share a base (0, or a reference such as a fold change of 1) on a linear axis that leaves
+    the base out: their lengths no longer show their values. Bars that start at different places
+    (intervals, exons, a Gantt chart) have no common base and are passed over."""
+    out = []
+    for ax in _data_axes(fig):
+        for orient, bars in sorted(_bars(ax).items()):
+            name = "x" if orient == "horizontal" else "y"
+            if getattr(ax, f"get_{name}scale")() != "linear":
+                continue
+            lo, hi = sorted(getattr(ax, f"get_{name}lim")())
+            bases = [b for b, _ in bars]
+            tol = 1e-9 * max(hi - lo, abs(lo), abs(hi))
+            if any(abs(b) <= tol for b in bases):          # stacked bars: the lowest start at 0
+                base = 0.0
+            elif max(bases) - min(bases) <= tol:
+                base = bases[0]
+            else:
+                continue
+            if lo - tol <= base <= hi + tol:
+                continue
+            out.append(Finding(
+                "bar_truncated_baseline", "warn",
+                f"the {name} axis runs from {lo:.4g} to {hi:.4g} and leaves out {base:.4g}, where the bars start: "
+                "their lengths exaggerate the differences",
+                _bbox_mm(ax.get_window_extent(renderer), fig.dpi), panel=_panel_label(ax, fig),
+                measured=round(lo if base < lo else hi, 4), threshold=round(base, 4),
+                hint=f"include {base:.4g} in the {name} limits, or draw points instead of bars"))
+    return out
+
+
+def _check_data_clipped(fig, renderer, p: dict) -> list[Finding]:
+    """Points, line vertices and bar ends that the axis limits hide.
+
+    A line is checked in y only, where its x lies inside the limits: a window on a long track (a locus
+    of a chromosome) hides the rest of it on purpose. Guides are passed over: a line of two points or a
+    dashed or dotted one, without markers (an identity line, a threshold curve)."""
+    from matplotlib.collections import PathCollection
+
+    out = []
+    for ax in _data_axes(fig):
+        (x_lo, x_hi), (y_lo, y_hi) = sorted(ax.get_xlim()), sorted(ax.get_ylim())
+        x_tol, y_tol = p["data_clip_tol_frac"] * (x_hi - x_lo), p["data_clip_tol_frac"] * (y_hi - y_lo)
+
+        def outside(v, lo, hi, tol):
+            return (v < lo - tol) | (v > hi + tol)
+
+        hidden = {}                                        # what -> (number hidden, number drawn)
+        for line in ax.lines:
+            if not line.get_visible() or not line.get_clip_on() or line.get_transform() != ax.transData:
+                continue
+            marked = line.get_marker() not in (None, "", " ", "None", "none")
+            dashed = line.get_linestyle() not in ("-", "solid")
+            xy = np.ma.filled(np.ma.asarray(line.get_xydata(), dtype=float), np.nan)   # units already converted
+            if not marked and (dashed or len(xy) <= 2):
+                continue
+            xy = xy[np.isfinite(xy).all(axis=1)]
+            xy = xy[~outside(xy[:, 0], x_lo, x_hi, x_tol)]
+            n, total = hidden.get("line point(s)", (0, 0))
+            hidden["line point(s)"] = (n + int(outside(xy[:, 1], y_lo, y_hi, y_tol).sum()), total + len(xy))
+        for col in ax.collections:
+            if not isinstance(col, PathCollection) or not col.get_visible() or not col.get_clip_on() \
+                    or col.get_offset_transform() != ax.transData:
+                continue
+            xy = np.ma.filled(np.ma.asarray(col.get_offsets(), dtype=float), np.nan)
+            xy = xy[np.isfinite(xy).all(axis=1)]
+            off = outside(xy[:, 0], x_lo, x_hi, x_tol) | outside(xy[:, 1], y_lo, y_hi, y_tol)
+            n, total = hidden.get("scatter point(s)", (0, 0))
+            hidden["scatter point(s)"] = (n + int(off.sum()), total + len(xy))
+        for orient, bars in _bars(ax).items():
+            lo, hi, tol = (x_lo, x_hi, x_tol) if orient == "horizontal" else (y_lo, y_hi, y_tol)
+            ends = np.array([e for _, e in bars])
+            n, total = hidden.get("bar end(s)", (0, 0))
+            hidden["bar end(s)"] = (n + int(outside(ends, lo, hi, tol).sum()), total + len(ends))
+
+        for what, (n, total) in hidden.items():
+            if n:
+                out.append(Finding(
+                    "data_clipped_by_axis", "warn",
+                    f"{n} of {total} {what} lie outside the axis limits (x {x_lo:.4g} to {x_hi:.4g}, "
+                    f"y {y_lo:.4g} to {y_hi:.4g}) and are not shown",
+                    _bbox_mm(ax.get_window_extent(renderer), fig.dpi), panel=_panel_label(ax, fig),
+                    measured=float(n), threshold=0.0,
+                    hint="widen the limits in the config, or say in the legend how many points are not shown"))
+    return out
+
+
+def _check_dual_axes(fig, renderer, p: dict) -> list[Finding]:
+    """Two axes with data in one frame on different scales (twinx, twiny): where their curves cross
+    depends only on the limits chosen. Compared on the canvas, because axes in different subfigures can
+    have equal positions; axes that only carry labels, or share both scales, are passed over."""
+    frames: dict[tuple, list] = {}
+    for ax in _data_axes(fig):
+        if ax.has_data():
+            box = _bbox_mm(ax.get_window_extent(renderer), fig.dpi)
+            frames.setdefault(tuple(round(v * 2) / 2 for v in box), []).append((ax, box))
+    out = []
+    for members in frames.values():
+        scales = {(ax.get_xscale(), *np.round(ax.get_xlim(), 9), ax.get_yscale(), *np.round(ax.get_ylim(), 9))
+                  for ax, _ in members}
+        if len(scales) > 1:
+            ax, box = members[0]
+            out.append(Finding(
+                "dual_axis_detected", "warn",
+                f"{len(scales)} different scales share one frame: how their data line up depends on the limits chosen",
+                box, panel=_panel_label(ax, fig), measured=float(len(scales)), threshold=1.0,
+                hint="draw them in separate panels, one above the other"))
+    return out
+
+
 def _check_raster_content(fig, save_dpi: float | None, p: dict) -> list[Finding]:
     """Rasterized artists and images are embedded in PDF/SVG at the savefig
     dpi, so a low dpi there blurs them even in a "vector" file."""
@@ -1191,7 +1331,10 @@ def preflight(fig, saved_bbox_in=None, params: dict | None = None,
                 + _check_text_on_frame(fig, rec.texts, p)
                 + _check_panel_tags(rec.texts, p)
                 + _check_journal_limits(fig, rec.texts, saved_mm, renderer, p)
-                + _check_font_sizes(fig, rec.texts, p))
+                + _check_font_sizes(fig, rec.texts, p)
+                + _check_bar_baseline(fig, renderer, p)
+                + _check_data_clipped(fig, renderer, p)
+                + _check_dual_axes(fig, renderer, p))
     findings = _apply_allow(fig, _merge_repeats(findings), renderer, p)
     if profile is not None:
         profile.update(font_size_profile(rec.texts))
