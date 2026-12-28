@@ -14,7 +14,7 @@ authors:
 repository-code: "https://github.com/ibs-cmg-ngs/figrism"
 license: MIT
 version: 0.6.0
-date-released: "2026-12-24"
+date-released: "2026-12-28"
 url: "https://ibs-cmg-ngs.github.io/figrism/"
 keywords:
   - scientific figures
