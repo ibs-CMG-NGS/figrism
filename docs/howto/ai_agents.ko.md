@@ -16,6 +16,7 @@ figrism mcp                     # 또는: python -m figrism mcp [--root <저장�
 | `figrism_bundle_check` | 번들을 계약으로 검사 | 아니오 |
 | `figrism_status`, `figrism_impact`, `figrism_lineage` | 낡은 그림, 파일의 영향 범위, 그림의 출처 | 아니오 |
 | `figrism_lint`, `figrism_claims` | 안 읽힌 config 키·오타, 손으로 쓴 수치 | 아니오 |
+| `figrism_audit` | 스크립트의 난수, 원본 데이터 없는 그림 | 아니오 |
 | `figrism_build`, `figrism_verify` | 빌드(preflight 포함)와 검증 | `outputs/`만 |
 | `figrism_figure_images` | 빌드된 그림과 preflight 오버레이를 이미지로 돌려줌 | 아니오 |
 | `figrism_new_project`, `figrism_new_renderer`, `figrism_ingest_bundle`, `figrism_promote`, `figrism_retire` | 프로젝트·렌더러 생성, 번들 반입, 승격, 은퇴 | **예** (아래 2절) |

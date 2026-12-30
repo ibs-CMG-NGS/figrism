@@ -38,7 +38,7 @@ def make_figure() -> None:
     time_points = np.arange(1, 9)
     control = np.array([4.2, 4.5, 4.8, 5.1, 5.3, 5.6, 5.9, 6.2])
     treated = control + np.array([0.2, 0.4, 0.6, 0.9, 1.0, 1.2, 1.4, 1.6])
-    treated += 0.08 * rng.standard_normal(len(control))
+    treated += 0.08 * rng.standard_normal(len(control))  # figrism: allow-rng made-up example data
 
     fig = plt.figure(figsize=(12, 4.4), dpi=CONFIG.dpi)
     gs = fig.add_gridspec(1, 3, wspace=0.28)

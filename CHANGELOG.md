@@ -6,6 +6,19 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-29
+
+### Added
+
+- Preflight checks that data are shown as they are (family C9, warnings): `bar_truncated_baseline` (a linear axis
+  leaves out where the bars start), `data_clipped_by_axis` (points, line vertices or bar ends outside the axis
+  limits) and `dual_axis_detected` (data on different scales in one frame). Existing figures can get new warnings.
+- `figrism audit`: lists random numbers without a seed, calls that draw random numbers, and published figures that
+  read no data or none from `raw_data/`, unless a reason is written down -- a comment `# figrism: allow-rng <reason>`
+  beside the call, `audit: {allow: {no_data_input: "<reason>"}}` in the project config. It exits with 1 while a
+  finding has no reason. Also an MCP tool (`figrism_audit`); see chapter 10 of the guide. It asks for reasons; it
+  does not detect made-up data.
+
 ## [0.6.0] — 2026-12-28
 
 ### Added

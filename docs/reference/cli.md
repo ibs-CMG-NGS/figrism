@@ -6,6 +6,7 @@ Every command of the `figrism` tool. `figrism <command> --help` shows the same. 
 
 | Command | What it does |
 |---|---|
+| [`figrism audit`](#figrism-audit) | where a figure's values come from: random numbers in scripts and published figures without raw data, unless a reason is written down |
 | [`figrism audit-print`](#figrism-audit-print) | printed font/line sizes of figures on a page preset |
 | [`figrism baseline`](#figrism-baseline) | record/check compendium output hashes (check\|record [--build]) |
 | [`figrism build`](#figrism-build) | analysis -> publish -> verify for projects |
@@ -36,6 +37,22 @@ Every command of the `figrism` tool. `figrism <command> --help` shows the same. 
 | [`figrism status`](#figrism-status) | which published figures are stale (inputs/code/config changed) |
 | [`figrism storyline`](#figrism-storyline) | storyline tools: new \| compile [--plan\|--all] \| init \| registry \| check \| revisions \| snapshots \| diff \| requests \| evidence |
 | [`figrism verify`](#figrism-verify) | completeness checks for one built project |
+
+## figrism audit
+
+where a figure's values come from: random numbers in scripts and published figures without raw data, unless a reason is written down
+
+```
+figrism audit [-h] [--rng] [--inputs] [--all] [--json] [PATH ...]
+```
+
+| Argument | Meaning |
+|---|---|
+| `paths` | scripts or folders to read (default: analysis, scripts and renderers, and the published figures) |
+| `--rng` | only the random numbers in scripts |
+| `--inputs` | only the data files of the published figures |
+| `--all` | list the explained findings too, with their reasons |
+| `--json` | machine-readable output |
 
 ## figrism audit-print
 

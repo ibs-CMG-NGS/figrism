@@ -72,6 +72,10 @@ SPECS = (
     ToolSpec("figrism_lineage", "lineage"),
     ToolSpec("figrism_lint", "lint", exclude=("write", "check")),
     ToolSpec("figrism_claims", "claims", exclude=("write", "check")),
+    ToolSpec("figrism_audit", "audit",
+             description="Where the figures' values come from: random numbers in scripts and published figures without "
+                         "raw data, unless a reason is written down. A finding asks for a reason; report it to the "
+                         "user, who knows what the numbers are for, instead of writing a reason yourself."),
     ToolSpec("figrism_manuscript_check", "manuscript", ("check",),
              description="Look up every live number, figure, panel and citation key a manuscript's text refers to and "
                          "report the ones that no longer hold. It does not judge the prose."),
