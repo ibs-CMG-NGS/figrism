@@ -109,3 +109,37 @@ def test_core_renderers_are_wrapped_only_when_a_script_imports_them():
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
     assert "loaded_before False" in out and "wrapped_after True" in out
+# A plots block holds the renderer's parameters next to keys the analysis script reads itself, so
+# "the schema does not declare it" is not a fault on its own. The pair of conditions is: the
+# renderer's schema does not declare it AND this build never read it -- then nothing reads it, and
+# a parameter that looks set is doing nothing with no signal anywhere.
+PLOTS = {"plots": {"panel": {"renderer": "figrism.renderers:render_dot_matrix",
+                             "bundle": "raw_data/x/inputs/data.csv",
+                             "row_col": "gene",            # declared, read
+                             "bundle_path": "elsewhere",   # undeclared, but the script reads it
+                             "colour_order": ["a"]}}}      # undeclared and read by nobody: dead
+
+
+def test_a_plot_key_no_schema_declares_and_nobody_read_is_reported_dead():
+    from figrism.config_usage import dead_plot_keys
+    unread = ["plots.panel.colour_order"]
+    found = dead_plot_keys(PLOTS, unread)
+    assert [d["key"] for d in found] == ["plots.panel.colour_order"]
+    assert found[0]["schema"] == "dot_matrix"
+
+
+def test_an_undeclared_key_is_judged_only_when_nothing_read_it():
+    from figrism.config_usage import dead_plot_keys
+    # bundle_path is undeclared by the renderer, but the script reads it, so it is never unread
+    # and the check never sees it. With nothing unread, nothing is dead.
+    assert dead_plot_keys(PLOTS, []) == []
+    # Should the script stop reading it, the same key becomes dead -- which is the point: the
+    # verdict follows what was read, not what the schema happens to list.
+    assert [d["key"] for d in dead_plot_keys(PLOTS, ["plots.panel.bundle_path"])] == \
+        ["plots.panel.bundle_path"]
+
+
+def test_a_renderer_that_cannot_be_imported_is_left_alone():
+    from figrism.config_usage import dead_plot_keys
+    cfg = {"plots": {"p": {"renderer": "no_such_module:render_nothing", "whatever": 1}}}
+    assert dead_plot_keys(cfg, ["plots.p.whatever"]) == []

@@ -106,6 +106,15 @@ def render_dot_matrix(ax, df, params):
     rank = {k: i for i, k in enumerate(kinds)}
     keys = [r_col, c_col] + ([g_col] if g_col and g_col != r_col else [])
     split = bool(k_col) and not numeric and params.get("multi", "first") == "split"
+    # The axes default to the order the rows arrive in, and that order is read HERE, before the
+    # sort below. That sort is about colour, not position: it ranks the categories so that
+    # ``multi="first"`` keeps the first-ranked one in a shared cell. Reading the default order off
+    # the sorted frame made the axes follow colour rank instead -- silently, and on an axis that
+    # carries coordinates (positions along a chromosome, time points, doses) a reordered axis is a
+    # false statement about where things are, not a cosmetic difference. row_order/col_order still
+    # win where a config gives them.
+    default_rows = list(dict.fromkeys(data[r_col]))
+    default_cols = list(dict.fromkeys(data[c_col]))
     data = data.assign(_rank=data[k_col].map(rank) if k_col and not numeric else 0).sort_values("_rank", kind="stable")
     if split:
         cells = (data.groupby(keys + [k_col], sort=False).agg(n=("_n", "sum")).reset_index()
@@ -116,8 +125,8 @@ def render_dot_matrix(ax, df, params):
     else:
         cells = (data.groupby(keys, sort=False)
                  .agg(n=("_n", "sum"), **({"kind": (k_col, "first")} if k_col else {})).reset_index())
-    rows = params.get("row_order") or list(dict.fromkeys(data[r_col]))
-    cols = params.get("col_order") or list(dict.fromkeys(data[c_col]))
+    rows = params.get("row_order") or default_rows
+    cols = params.get("col_order") or default_cols
     y = {r: i for i, r in enumerate(rows)}
     x = {c: i for i, c in enumerate(cols)}
     cells = cells[cells[r_col].isin(y) & cells[c_col].isin(x)].copy()

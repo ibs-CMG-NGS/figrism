@@ -62,3 +62,31 @@ def test_color_mode_categorical_keeps_a_numeric_column_a_category():
                                        "color_mode": "categorical", "show_legend": True})
     assert "kind" in cells.columns and set(cells["kind"]) == {1, 2}
     plt.close(fig)
+# An axis whose categories are positions -- coordinates along a chromosome, time points, doses --
+# says where things are, so the order it defaults to is a claim and not a cosmetic choice. The
+# renderer sorts its frame by colour category (that is how ``multi="first"`` picks the winner of a
+# shared cell); reading the default axis order off that sorted frame reordered the axis by colour.
+ORDERED = pd.DataFrame({"pos": ["p1", "p2", "p3"], "sample": ["s1", "s2", "s3"],
+                        "call": ["b", "b", "a"]})
+
+
+def test_axis_order_defaults_to_the_data_order_not_the_colour_order():
+    fig, ax = plt.subplots()
+    cells = render_dot_matrix(ax, ORDERED, {"row_col": "sample", "col_col": "pos",
+                                            "color_col": "call", "color_order": ["a", "b"],
+                                            "show_legend": False})
+    # "a" ranks first, so the sorted frame starts at p3/s3; the axes must not follow it.
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["p1", "p2", "p3"]
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["s1", "s2", "s3"]
+    # And the cells still sit under the labels they belong to.
+    x = dict(zip(cells["pos"], cells["x"]))
+    assert x["p1"] < x["p2"] < x["p3"]
+    plt.close(fig)
+
+
+def test_an_explicit_order_still_wins():
+    fig, ax = plt.subplots()
+    render_dot_matrix(ax, ORDERED, {"row_col": "sample", "col_col": "pos", "color_col": "call",
+                                    "col_order": ["p3", "p2", "p1"], "show_legend": False})
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["p3", "p2", "p1"]
+    plt.close(fig)
