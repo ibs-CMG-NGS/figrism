@@ -64,6 +64,10 @@ jobs:
         if: runner.os == 'Linux'
         run: figrism lint --hardcoded --check
 
+      - name: Static data-integrity guard (RNG, hardcoded data, silent fallbacks)
+        if: runner.os == 'Linux'
+        run: figrism integrity check
+
       - name: Example project builds (no raw data needed)
         env:
           CONFIG_PATH: configs/config.yaml

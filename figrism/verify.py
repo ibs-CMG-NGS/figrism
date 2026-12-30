@@ -78,6 +78,7 @@ def verify_atlas(config: ProjectConfig) -> list[dict[str, str]]:
             rows.extend(_statistics_table_rows(text, number, config))
         rows.extend(_source_data_rows(rec.get("source_data") or [], number, config))
         rows.extend(_image_rows(rec.get("images") or [], number, config))
+        rows.extend(_integrity_rows(rec, record, number, config))
 
     rows.extend(_preflight_rows(config))
     rows.extend(_provenance_rows(config))
@@ -170,6 +171,57 @@ def _image_rows(entries: list[dict], number: int, config: ProjectConfig) -> list
             rows.append({"kind": "image", "id": ident, "path": e["channels"][0]["path"] if e.get("channels") else "",
                          "bytes": "", "status": "WARN",
                          "detail": f"nonlinear adjustment (gamma {e.get('gamma'):g}); state it in the figure legend"})
+    return rows
+
+
+def _integrity_rows(rec: dict, record_path: Path, number: int, config: ProjectConfig) -> list[dict[str, str]]:
+    """Surface bypassed static guards (FAIL) and missing raw_data/ inputs (WARN)."""
+    if not rec:
+        return []
+    from .integrity import _matches_allowlist, _normalize_rel, load_policy
+
+    rows: list[dict[str, str]] = []
+    rel_rec = _display_path(record_path, config.project_root).replace("\\", "/")
+    run = rec.get("run") or {}
+    if run.get("integrity_skipped"):
+        rows.append({
+            "kind": "integrity",
+            "id": f"figure_{number:02d}:integrity_skipped",
+            "path": rel_rec,
+            "bytes": "",
+            "status": "FAIL",
+            "detail": "static integrity guard was bypassed via FIGRISM_SKIP_INTEGRITY=1; rebuild without skipping integrity",
+        })
+    inputs = rec.get("inputs") or []
+
+    def _is_data_input(item: dict) -> bool:
+        raw_path = str(item.get("path", "")).replace("\\", "/")
+        if raw_path.startswith("raw_data/"):
+            return True
+        if item.get("bundle"):
+            return True
+        # Also recognise self-contained data bundles outside raw_data/ (e.g. examples/<name>/inputs/data.csv).
+        p = config.project_root / raw_path
+        return p.parent.name == "inputs" and (p.parent.parent / "metadata" / "metadata.yaml").is_file()
+
+    data_inputs = [item for item in inputs if _is_data_input(item)]
+    if not data_inputs:
+        pol = load_policy(config.project_root)
+        script_rel = _normalize_rel(run.get("script") or "")
+        allow_entry = pol.allowed.get(script_rel)
+        script_fully_allowed = allow_entry is not None and allow_entry[0] is None
+        if not _matches_allowlist(rel_rec, pol.schematic_allowlist.keys()) and not script_fully_allowed:
+            rows.append({
+                "kind": "integrity",
+                "id": f"figure_{number:02d}:no_raw_input",
+                "path": rel_rec,
+                "bytes": "",
+                "status": "WARN",
+                "detail": (
+                    f"figure recorded zero raw_data/ inputs (total inputs={len(inputs)}); "
+                    "verify or document in .figrism-integrity.yaml schematic_allowlist"
+                ),
+            })
     return rows
 
 

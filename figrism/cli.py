@@ -11,6 +11,7 @@
     figrism manuscript check|preview     numbers, figures and citation keys the manuscript text refers to
     figrism export <project>             a published figure as an RO-Crate (files, source data, provenance)
     figrism lint [project...]            config keys the build never read, likely typos, defaults used (--hardcoded)
+    figrism integrity check|distortion|perturb|install-hook  static, distortion, perturbation and pre-commit guards
     figrism param scaffold|explain|sync  renderer parameters: commented YAML, where a value comes from, fill defaults
     figrism audit-print ...              printed font/line sizes on a page preset
     figrism preflight ...                overlap, clipping and panel-intrusion checks
@@ -122,6 +123,125 @@ def cmd_build(args, root: Path) -> int:
                f"\nFAILED ({len(failed)}/{len(results)}): " + ", ".join(f"{r.project} [{r.failed_step}]" for r in failed))
     _emit(args, payload, summary)
     return EXIT_OK if not failed else EXIT_FAILED
+
+
+def cmd_integrity(args, root: Path) -> int:
+    import tempfile
+    from dataclasses import asdict
+    from .integrity import (
+        DEFAULT_SCAN_ROOTS,
+        audit_script_distortion,
+        check_provenance_inputs,
+        check_raw_data_unmodified,
+        install_pre_commit_hook,
+        load_policy,
+        scan_paths,
+        verify_perturbation,
+    )
+
+    if args.action == "install-hook":
+        try:
+            hook_path = install_pre_commit_hook(root, force=args.force)
+        except (FileNotFoundError, FileExistsError) as exc:
+            print(f"figrism integrity install-hook: {exc}", file=sys.stderr)
+            return EXIT_FAILED
+        shown = hook_path.relative_to(root).as_posix() if hook_path.is_relative_to(root) else str(hook_path)
+        _emit(args, {"ok": True, "hook": shown}, f"Installed pre-commit hook: {shown}")
+        return EXIT_OK
+
+    if args.action == "distortion":
+        proj = find_project(root, args.project)
+        if not proj.analysis_script:
+            raise ProjectError(f"{proj.config_rel(root)}: project.analysis_script is missing")
+        script = root / proj.analysis_script
+        with tempfile.TemporaryDirectory(prefix="figrism_distortion_") as td:
+            findings = audit_script_distortion(script, config_path=proj.config, out_dir=Path(td), repo_root=root)
+        items = [asdict(f) for f in findings]
+        bad = any(f.severity == "error" for f in findings) or (args.strict and bool(findings))
+        if not findings:
+            text = f"OK: {proj.name} — 0 data-distortion findings."
+        else:
+            lines = [f"Found {len(findings)} data-distortion finding(s) in {proj.name}:"]
+            lines += [f"  [{f.severity.upper()}] {f.check} | {f.axes_title} | {f.message}" for f in findings]
+            text = "\n".join(lines)
+        _emit(args, {"ok": not bad, "project": proj.name, "findings": items}, text)
+        return EXIT_FAILED if bad else EXIT_OK
+
+    if args.action == "perturb":
+        import pandas as pd
+        proj = find_project(root, args.project)
+        with tempfile.TemporaryDirectory(prefix="figrism_perturb_") as td:
+            res = verify_perturbation(
+                config_path=proj.config,
+                bundle_rel_csv=args.csv,
+                column=args.column,
+                perturb_fn=lambda s: pd.to_numeric(s, errors="coerce") * float(args.scale),
+                tmp_dir=Path(td),
+                project_cwd=root,
+            )
+        payload = {
+            "ok": res.sensitive,
+            "project": proj.name,
+            "sensitive": res.sensitive,
+            "changed_claims": {k: [b, a] for k, (b, a) in res.changed_claims.items()},
+            "changed_source_files": res.changed_source_files,
+        }
+        lines = [
+            f"sensitive={res.sensitive}  ({proj.name}: {args.csv} [{args.column}] x {args.scale})",
+            f"changed_claims={len(res.changed_claims)}",
+        ]
+        lines += [f"  {k}: {b!r} -> {a!r}" for k, (b, a) in res.changed_claims.items()]
+        lines.append(f"changed_source_files={res.changed_source_files}")
+        _emit(args, payload, "\n".join(lines))
+        return EXIT_OK if res.sensitive else EXIT_FAILED
+
+    # action == "check"
+    policy = load_policy(root)
+    explicit_paths: list[Path] | None = None
+    if args.paths:
+        explicit_paths = [(Path(x) if Path(x).is_absolute() else (Path.cwd() / x)).resolve() for x in args.paths]
+    elif args.staged:
+        proc = subprocess.run(
+            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM", "--", *DEFAULT_SCAN_ROOTS],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        explicit_paths = [
+            root / line.strip()
+            for line in proc.stdout.splitlines()
+            if line.strip().endswith(".py") and (root / line.strip()).is_file()
+        ]
+    findings = scan_paths(paths=explicit_paths, root=root, policy=policy)
+    if args.provenance:
+        findings.extend(check_provenance_inputs(root, policy=policy))
+    if args.raw_unmodified:
+        findings.extend(check_raw_data_unmodified(root, staged_only=args.staged))
+
+    n_err = sum(f.level == "error" for f in findings)
+    n_warn = sum(f.level == "warn" for f in findings)
+    n_legacy = sum(f.level == "legacy" for f in findings)
+    failed = n_err > 0 or (args.strict and (n_warn > 0 or n_legacy > 0))
+    lines = [
+        f"  [{f.level.upper():6}] {f.rule:<18} {f.path}:{f.line}  {f.message}"
+        for f in findings
+    ]
+    summary = f"{'FAIL' if failed else 'PASS'}: {n_err} error(s), {n_warn} warning(s), {n_legacy} legacy"
+    text = "\n".join(lines + ([summary] if lines else [summary]))
+    _emit(
+        args,
+        {
+            "ok": not failed,
+            "errors": n_err,
+            "warnings": n_warn,
+            "legacy": n_legacy,
+            "findings": [asdict(f) for f in findings],
+        },
+        text,
+    )
+    return EXIT_FAILED if failed else EXIT_OK
 
 
 def cmd_verify(args, root: Path) -> int:
@@ -892,6 +1012,29 @@ def build_parser() -> argparse.ArgumentParser:
                    help="run `figrism preflight` after publishing, before verify (verify then reports its findings)")
     p.add_argument("--json", action="store_true", help="machine-readable result (child output is captured)")
 
+    p = sub.add_parser("integrity", help="data-integrity guards: static AST scan, distortion audit, perturbation check, pre-commit hook")
+    isub = p.add_subparsers(dest="action", metavar="<action>", required=True)
+    ic = isub.add_parser("check", help="scan analysis/scripts/renderers for RNG, hardcoded data, and silent fallbacks")
+    ic.add_argument("paths", nargs="*", metavar="PATH", help="specific files or folders (default: analysis, scripts, renderers)")
+    ic.add_argument("--staged", action="store_true", help="scan git-staged .py files under analysis/, scripts/, renderers/")
+    ic.add_argument("--provenance", action="store_true", help="also verify published figures record raw_data/ inputs")
+    ic.add_argument("--raw-unmodified", action="store_true", help="also verify tracked files under raw_data/ are clean")
+    ic.add_argument("--strict", action="store_true", help="treat warnings and legacy entries as failures")
+    ic.add_argument("--json", action="store_true", help="machine-readable output")
+    idst = isub.add_parser("distortion", help="audit a project's figures for truncated bars, clipped data, and dual axes")
+    idst.add_argument("project", metavar="PROJECT")
+    idst.add_argument("--strict", action="store_true", help="treat warnings as failures")
+    idst.add_argument("--json", action="store_true", help="machine-readable output")
+    iprt = isub.add_parser("perturb", help="perturb one raw_data column in a sandbox copy and verify outputs respond")
+    iprt.add_argument("project", metavar="PROJECT")
+    iprt.add_argument("--csv", required=True, help="CSV path relative to paths.raw_root")
+    iprt.add_argument("--column", required=True, help="numeric column to scale")
+    iprt.add_argument("--scale", type=float, default=2.5, help="multiplicative scale factor (default: 2.5)")
+    iprt.add_argument("--json", action="store_true", help="machine-readable output")
+    ihk = isub.add_parser("install-hook", help="install a Git pre-commit hook running `figrism integrity check`")
+    ihk.add_argument("--force", action="store_true", help="overwrite an existing non-figrism pre-commit hook")
+    ihk.add_argument("--json", action="store_true", help="machine-readable output")
+
     p = sub.add_parser("verify", help="completeness checks for one built project")
     p.add_argument("project", metavar="PROJECT")
     p.add_argument("--json", action="store_true", help="machine-readable output")
@@ -1080,7 +1223,8 @@ def main(argv: list[str] | None = None) -> int:
         handlers = {"list": cmd_list, "build": cmd_build, "verify": cmd_verify, "status": cmd_status,
                     "impact": cmd_impact, "lineage": cmd_lineage, "diff-figure": cmd_diff_figure,
                     "claims": cmd_claims, "manuscript": cmd_manuscript, "export": cmd_export, "lint": cmd_lint,
-                    "param": cmd_param, "bundle": cmd_bundle, "renderers": cmd_renderers, "layouts": cmd_layouts, "new": cmd_new, "retire": cmd_retire, "promote": cmd_promote, "ingest": cmd_ingest,
+                    "integrity": cmd_integrity, "param": cmd_param, "bundle": cmd_bundle, "renderers": cmd_renderers,
+                    "layouts": cmd_layouts, "new": cmd_new, "retire": cmd_retire, "promote": cmd_promote, "ingest": cmd_ingest,
                     "mcp": cmd_mcp}
         return {**ap.plugin_handlers, **handlers}[args.command](args, root)
     except ProjectError as exc:
