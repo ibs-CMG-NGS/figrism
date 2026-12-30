@@ -274,6 +274,42 @@ def classify_unread(config: dict, unread: list[str], read: set[str], code_text: 
     return out
 
 
+def dead_plot_keys(config: dict, unread: list[str]) -> list[dict]:
+    """Keys of a ``plots.<name>`` block that do nothing at all.
+
+    A plots block holds two kinds of key: the renderer's parameters, and keys the analysis script
+    reads itself (``bundle_path``, ``filter``, ``height_ratio``, ...). The second kind is not in
+    the renderer's schema and is perfectly good, so an undeclared key is not by itself a fault --
+    which is why the check is the *intersection*: a key the renderer's schema does not declare
+    AND that this build never read is read by nothing and changes nothing. Editing it has no
+    effect and nothing says so, which is the whole failure: a parameter that looks set and is not.
+
+    Only a block's own top-level keys are judged, and only where the renderer resolves and
+    declares a SCHEMA; everything else is left alone rather than guessed at.
+    """
+    from .bundle_figure import resolve
+    out: list[dict] = []
+    unread_set = set(unread)
+    for name, block in (config.get("plots") or {}).items():
+        if not isinstance(block, dict) or not block.get("renderer"):
+            continue
+        try:
+            schema = getattr(resolve(block["renderer"]), "SCHEMA", None)
+        except Exception:                      # figrism: allow-fallback a renderer we cannot import says nothing about its keys
+            schema = None
+        if schema is None:
+            continue
+        known = set(schema.all())
+        known.update(a for p in schema.all().values() for a in p.aliases)
+        for key in block:
+            if key.startswith("_") or key in ("renderer", "bundle") or key in known:
+                continue
+            path = f"plots.{name}.{key}"
+            if path in unread_set or any(u.startswith(path + ".") for u in unread_set):
+                out.append({"key": path, "renderer": str(block["renderer"]), "schema": schema.name})
+    return out
+
+
 def lint(config: dict, read: set[str], missed: set[str]) -> dict:
     """Compare a config file's keys with what a build read and asked for."""
     leaves = [p for p in leaf_paths(config) if p.split(".", 1)[0] not in TOOLING_BLOCKS]
@@ -290,4 +326,5 @@ def lint(config: dict, read: set[str], missed: set[str]) -> dict:
         close = difflib.get_close_matches(name, siblings, n=1, cutoff=0.75)
         if close:
             typos.append({"key": u, "code_reads": f"{parent}.{close[0]}" if parent else close[0]})
-    return {"unread": unread, "missed": sorted(missed), "typos": typos}
+    return {"unread": unread, "missed": sorted(missed), "typos": typos,
+            "dead": dead_plot_keys(config, unread)}

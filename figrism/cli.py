@@ -523,7 +523,7 @@ def cmd_lint(args, root: Path) -> int:
     from .provenance import published_records
     projects = ([find_project(root, n) for n in args.projects] if args.projects
                 else [p for p in list_projects(root) if not p.archived])
-    results, typos_total = [], 0
+    results, typos_total, dead_total = [], 0, 0
     for p in projects:
         recs = published_records(root, get_config(p.config).figures_root)
         usages = [(r.get("config") or {}).get("usage") for _, r in recs]
@@ -542,6 +542,7 @@ def cmd_lint(args, root: Path) -> int:
                               for c in sorted(code_files) if (root / c).is_file())
         res["unread_groups"] = classify_unread(raw, res["unread"], read, code_text)
         typos_total += len(res["typos"])
+        dead_total += len(res.get("dead", []))
         results.append({"project": p.name, "recorded": True, "config": p.config_rel(root), **res})
     fail = EXIT_FAILED if (args.check and typos_total) else EXIT_OK
     if args.json:
@@ -555,6 +556,9 @@ def cmd_lint(args, root: Path) -> int:
         print(f"{r['project']}  ({r['config']})")
         for t in r["typos"]:
             print(f"  TYPO?   {t['key']}  -- not read; the code reads {t['code_reads']}, which is absent (default used)")
+        for d in r.get("dead", []):
+            print(f"  DEAD    {d['key']}  -- {d['schema']} does not declare it and nothing read it "
+                  f"(editing it changes nothing)")
         labels = {
             "no_code": "no code mentions it (editing it changes nothing; remove it, or restore the code)",
             "switched_off": "feature switched off (kept: turn the toggle on to use it)",
@@ -577,9 +581,11 @@ def cmd_lint(args, root: Path) -> int:
                 print(f"          {k}")
     linted = [r for r in results if r["recorded"]]
     print(f"\n{len(linted)} project(s) linted ({len(results) - len(linted)} without recorded key usage): "
-          f"{typos_total} likely typo(s), {sum(len(r['unread']) for r in linted)} unread key(s), "
+          f"{typos_total} likely typo(s), {dead_total} dead plot key(s), "
+          f"{sum(len(r['unread']) for r in linted)} unread key(s), "
           f"{sum(len(r['missed']) for r in linted)} default(s) used. A likely typo is a name-similarity guess: "
-          f"check it before renaming.")
+          f"check it before renaming. A dead plot key is certain: its renderer's schema does not "
+          f"declare it and this build never read it.")
     return fail
 
 
