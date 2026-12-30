@@ -1,0 +1,11 @@
+# Repository data-integrity policy for Figrism itself.
+# Read by `figrism.integrity` (pre-execution guard and `figrism integrity check`).
+
+allowed:
+  analysis/example_analysis.py:
+    rules: all
+    reason: "sandbox demo project shipped with Figrism"
+
+legacy_violations: {}
+
+schematic_allowlist: {}

@@ -54,7 +54,8 @@ CODE_SUFFIXES = (".py", ".pyc")
 # figure stale. Renderers, domain helpers, config loading and page geometry stay.
 TOOLING = {f"{pkg}/{m}.py" for pkg in ("figrism", "fig_atlas")     # fig_atlas: in records made before 0.5
            for m in ("__init__", "__main__", "cli", "projects", "provenance", "publish", "verify", "preflight",
-                     "print_check", "spec", "claims", "source_data", "export", "config_usage", "old_names")}
+                     "print_check", "spec", "claims", "source_data", "export", "config_usage", "old_names",
+                     "integrity", "data_guard")}
 PACKAGES = ("matplotlib", "numpy", "pandas", "scipy", "seaborn", "pyyaml", "pypdf", "adjustText",
             "matplotlib-venn", "squarify", "figrism")
 
@@ -153,6 +154,7 @@ class Recorder:
         self.tables: dict[Path, list[dict]] = {}    # stem -> source-data tables (figrism.source_data)
         self.stat_tables: dict[Path, list[dict]] = {}  # stem -> test tables (figrism.stats)
         self.images: dict[Path, list[dict]] = {}       # stem -> image adjustments (figrism.images)
+        self.data_checks: dict[Path, list[dict]] = {}  # stem -> runtime checks (figrism.data_guard)
         self._busy = False
         # String tests on the unresolved path first: resolve() costs a system
         # call, and a run opens over a thousand files (every module it imports),
@@ -220,6 +222,10 @@ class Recorder:
                 img = sys.modules.get("figrism.images")
                 if img is not None and img.PENDING:
                     rec.images.setdefault(p.with_suffix(""), []).extend(img.take())
+                # And runtime data-contract checks (figrism.data_guard).
+                dg = sys.modules.get("figrism.data_guard")
+                if dg is not None and dg.PENDING:
+                    rec.data_checks.setdefault(p.with_suffix(""), []).extend(dg.take())
             return out
 
         Figure.savefig = savefig
@@ -242,7 +248,7 @@ class Recorder:
         """Upstream metadata of the data bundle a raw file belongs to."""
         return bundle_info(self.root, p)
 
-    def build(self, script: Path, started: str) -> dict[Path, dict]:
+    def build(self, script: Path, started: str, *, integrity_skipped: bool = False) -> dict[Path, dict]:
         self._busy = True
         # Freeze the config-key usage before anything below reads the config.
         from . import config_usage
@@ -286,22 +292,27 @@ class Recorder:
             run = {"started": started,
                    "finished": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                    "script": self._rel(script.resolve()),
-                   "entrypoint": env_var("ENTRYPOINT", "python -m figrism.provenance")}
+                   "entrypoint": env_var("ENTRYPOINT", "python -m figrism.provenance"),
+                   **({"integrity_skipped": True} if integrity_skipped else {})}
             git = {"commit": self._git("rev-parse", "HEAD"),
                    "uncommitted_code": sum(c["uncommitted"] for c in code)}
             claims_mod = sys.modules.get("figrism.claims")
             claims = dict(claims_mod.REGISTRY) if claims_mod else {}
+            dg_mod = sys.modules.get("figrism.data_guard")
+            trailing_checks = dg_mod.take() if (dg_mod is not None and dg_mod.PENDING) else []
             records = {}
             for stem, files in self.figures.items():
                 outs = [{"path": self._rel(f), "sha256": cache.sha256(f), "bytes": f.stat().st_size}
                         for f in sorted(set(files)) if f.is_file()]
                 if not outs:
                     continue
+                fig_checks = list(self.data_checks.get(stem, ())) + trailing_checks
                 records[stem] = {"schema": SCHEMA, "figure": {"source_stem": self._rel(stem)}, "run": run,
                                  "git": git, "inputs": inputs, "code": code, "config": config,
                                  "environment": env, "outputs": outs, "other_files_written": written,
                                  **({"renderer_defaults": renderer_defaults} if renderer_defaults else {}),
-                                 **({"claims": claims} if claims else {})}
+                                 **({"claims": claims} if claims else {}),
+                                 **({"data_checks": fig_checks} if fig_checks else {})}
                 if self.tables.get(stem):
                     from .source_data import write
                     records[stem]["source_data"] = write(self.tables[stem], Path(str(stem) + ".source_data"), self._rel)
@@ -372,6 +383,13 @@ def run(script: str | Path, root: Path | None = None) -> list[Path]:
     root = (root or find_root()).resolve()
     script = Path(script)
     script = (script if script.is_absolute() else Path.cwd() / script).resolve()
+    integrity_skipped = os.environ.get("FIGRISM_SKIP_INTEGRITY") == "1"
+    if integrity_skipped:
+        print("[integrity] WARNING: FIGRISM_SKIP_INTEGRITY=1 — static pre-execution guard skipped",
+              file=sys.stderr)
+    else:
+        from .integrity import check_script_pre_exec
+        check_script_pre_exec(script, root)
     rec = Recorder(root)
     sys.addaudithook(rec.hook)
     rec.patch_savefig()
@@ -382,7 +400,7 @@ def run(script: str | Path, root: Path | None = None) -> list[Path]:
     sys.argv = [str(script)]
     sys.path.insert(0, str(script.parent))      # as `python script.py` would
     runpy.run_path(str(script), run_name="__main__")
-    return _write(rec.build(script, started))
+    return _write(rec.build(script, started, integrity_skipped=integrity_skipped))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -390,7 +408,12 @@ def main(argv: list[str] | None = None) -> int:
     if len(argv) != 1:
         print("usage: python -m figrism.provenance <analysis_script.py>", file=sys.stderr)
         return 2
-    written = run(argv[0])
+    from .integrity import IntegrityError
+    try:
+        written = run(argv[0])
+    except IntegrityError as exc:
+        print(f"[integrity] BLOCKED: {exc}", file=sys.stderr)
+        return 1
     print(f"[provenance] {len(written)} figure record(s) written")
     return 0
 

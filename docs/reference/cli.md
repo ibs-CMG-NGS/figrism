@@ -17,6 +17,7 @@ Every command of the `figrism` tool. `figrism <command> --help` shows the same. 
 | [`figrism impact`](#figrism-impact) | which published figures used a given file or folder |
 | [`figrism ingest`](#figrism-ingest) | add a data bundle to a project: check it, write its full plots block, build |
 | [`figrism init`](#figrism-init) | make a project repository here (or in PATH): folders, marker, rules, .gitignore, CI and its baselines |
+| [`figrism integrity`](#figrism-integrity) | data-integrity guards: static AST scan, distortion audit, perturbation check, pre-commit hook |
 | [`figrism inventory`](#figrism-inventory) | regenerate (or --check) docs/reference/renderer_inventory.md |
 | [`figrism layouts`](#figrism-layouts) | panel arrangements a script can use (figrism.layouts): shape, call, config |
 | [`figrism lineage`](#figrism-lineage) | a published figure's upstream: outputs <- run <- config <- code <- data |
@@ -191,6 +192,18 @@ figrism init [-h] [--dry-run] [--json] [path]
 | `path` | folder to set up (default: the working directory) |
 | `--dry-run` | show the files; write nothing |
 | `--json` | machine-readable output |
+
+## figrism integrity
+
+data-integrity guards: static AST scan, distortion audit, perturbation check, pre-commit hook
+
+```
+figrism integrity [-h] <action> ...
+```
+
+| Argument | Meaning |
+|---|---|
+| `action` |  One of: check, distortion, perturb, install-hook. |
 
 ## figrism inventory
 
